@@ -17,26 +17,62 @@ function disconnect(){netEpoch++;let p=peer;peer=null;p?.destroy();links=[];room
 $("#closeDlg").onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(phase==="idle")disconnect()});
 function openNet(){modal('<h2>好友联机</h2><p>由房主选择赛制，好友输入六位房间码加入。</p><p><a href="iron-yard.html" download>下载便携网页版给好友</a></p><button id="create">创建房间</button><input id="code" type="text" maxlength="6" placeholder="六位房间码" aria-label="房间码"><button id="join">加入</button>');$("#create").onclick=()=>connectRoom(false);$("#join").onclick=()=>{let v=$("#code").value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(v))connectRoom(true,v);else $("#code").focus()};$("#code").onkeydown=e=>{if(e.key==="Enter")$("#join").click()}}
 function roomScreen(){modal('<h2>'+(room?'房间 '+room:'连接房间')+'</h2><p id="networkStatus"></p>'+(!guest&&netReady?'<button id="roomStart">开始对战</button>':'')+'<button id="retry">重新选择房间</button>');$("#networkStatus").textContent=netMsg||('已加入 '+lobbyCount+' / '+(cfg.mode?4:2)+' 人');$("#retry").onclick=()=>{disconnect();openNet()};if($("#roomStart"))$("#roomStart").onclick=()=>{slots=links.length+1;if(!cfg.fill&&slots<(cfg.mode?4:2)){netMsg="等待其他玩家加入，当前未启用 AI 补位。";roomScreen();return}newMatch();dialog.close();setup();sync()}}
-function connectRoom(join,code){disconnect();let epoch=netEpoch;guest=join;room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");netMsg="正在连接联机服务…";roomScreen();let id="ironyard-lane-v2-"+room;peer=new Peer(join?undefined:id);let fail=s=>{if(epoch!==netEpoch)return;netMsg=s;if(phase!=="idle")resetLobby();roomScreen()};peer.on("error",e=>fail("连接失败 · "+e.type+"。可重新创建或加入房间。"));peer.on("open",()=>{if(epoch!==netEpoch)return;if(!join){netReady=true;netMsg="";roomScreen();return}let c=hostLink=peer.connect(id,{reliable:true});c.on("open",()=>{netMsg="等待房主开始…";roomScreen()});c.on("data",d=>{if(d.type==="seat"){localId=d.id;Object.assign(cfg,d.cfg);netMsg="P"+(localId+1)+" 已就位 · 等待房主开始";roomScreen()}else if(d.type==="full"){fail("房间已满或已开局")}else if(d.type==="state"){let first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){heard=0;if(dialog.open)dialog.close();setup()}}});c.on("close",()=>fail("房主已断开连接。"))});peer.on("connection",c=>{c.on("open",()=>{if(phase!=="idle"||links.length>=(cfg.mode?3:1)){c.send({type:"full"});setTimeout(()=>c.close(),300);return}links.push(c);refreshSeats()});c.on("data",d=>{let i=links.indexOf(c)+1;if(i<=0)return;if(d.type==="keys")remoteKeys[i]=d.keys;if(d.type==="pick")pick(i,d.dir,d.ready)});c.on("close",()=>{if(epoch!==netEpoch)return;let i=links.indexOf(c);if(i<0)return;if(phase==="idle"){links.splice(i,1);refreshSeats()}else{disconnect();resetLobby();modal('<h2>玩家已离开，对局结束</h2>')}})})}
+function connectRoom(join,code){disconnect();let epoch=netEpoch;guest=join;room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");netMsg="正在连接联机服务…";roomScreen();let id="ironyard-hd-v3-"+room;peer=new Peer(join?undefined:id);let fail=s=>{if(epoch!==netEpoch)return;netMsg=s;if(phase!=="idle")resetLobby();roomScreen()};peer.on("error",e=>fail("连接失败 · "+e.type+"。可重新创建或加入房间。"));peer.on("open",()=>{if(epoch!==netEpoch)return;if(!join){netReady=true;netMsg="";roomScreen();return}let c=hostLink=peer.connect(id,{reliable:true});c.on("open",()=>{netMsg="等待房主开始…";roomScreen()});c.on("data",d=>{if(d.type==="seat"){localId=d.id;Object.assign(cfg,d.cfg);netMsg="P"+(localId+1)+" 已就位 · 等待房主开始";roomScreen()}else if(d.type==="full"){fail("房间已满或已开局")}else if(d.type==="state"){let first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){heard=0;if(dialog.open)dialog.close();setup()}}});c.on("close",()=>fail("房主已断开连接。"))});peer.on("connection",c=>{c.on("open",()=>{if(phase!=="idle"||links.length>=(cfg.mode?3:1)){c.send({type:"full"});setTimeout(()=>c.close(),300);return}links.push(c);refreshSeats()});c.on("data",d=>{let i=links.indexOf(c)+1;if(i<=0)return;if(d.type==="keys")remoteKeys[i]=d.keys;if(d.type==="pick")pick(i,d.dir,d.ready)});c.on("close",()=>{if(epoch!==netEpoch)return;let i=links.indexOf(c);if(i<0)return;if(phase==="idle"){links.splice(i,1);refreshSeats()}else{disconnect();resetLobby();modal('<h2>玩家已离开，对局结束</h2>')}})})}
 function refreshSeats(){lobbyCount=links.length+1;links.forEach((c,i)=>c.send({type:"seat",id:i+1,cfg}));netMsg="";roomScreen()}
 function sync(){let d={type:"state",map,players,walls,shots,effects,score,phase,clock,round,cap,message};links.forEach(c=>{if(c.open)c.send(d)})}
 function pick(i,dir,ready){if(phase!=="prep"||!players[i]||players[i].ready)return;if(ready)players[i].ready=true;else if(!cfg.mirror)equip(players[i],players[i].w+dir)}
-function keyboard(e,down){if(dialog.open)return;let k=e.code;if(phase==="idle"){if(down&&k==="Enter"&&(document.activeElement===document.body||document.activeElement===document.documentElement)){e.preventDefault();launch()}return}if(!["Tab","F5","F12"].includes(k))e.preventDefault();if(down&&k==="Escape"){launch();return}if(phase==="done"&&down&&k==="Enter"){disconnect();resetLobby();return}if(phase==="prep"&&down&&!e.repeat&&["ArrowLeft","ArrowRight","KeyQ","Enter"].includes(k)){let dir=k==="ArrowLeft"?-1:1,ready=k==="Enter";if(guest)hostLink?.send({type:"pick",dir,ready});else pick(localId,dir,ready);return}held[k]=down;if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:held})}
+function keyboard(e,down){if(dialog.open)return;let k=e.code;if(phase==="idle"){if(down&&k==="Enter"&&(document.activeElement===document.body||document.activeElement===document.documentElement)){e.preventDefault();launch()}return}if(!["Tab","F5","F12"].includes(k))e.preventDefault();if(down&&k==="Escape"){launch();return}if(phase==="fight"&&!players[localId]?.hp&&["ArrowLeft","ArrowRight"].includes(k)&&down&&!e.repeat){
+ let alive=players.filter(p=>p.hp),i=alive.findIndex(p=>p.i===spectator);
+ if(alive.length)spectator=alive[(i+(k==="ArrowLeft"?-1:1)+alive.length)%alive.length].i;return}
+if(phase==="done"&&down&&k==="Enter"){disconnect();resetLobby();return}if(phase==="prep"&&down&&!e.repeat&&["ArrowLeft","ArrowRight","KeyQ","Enter"].includes(k)){let dir=k==="ArrowLeft"?-1:1,ready=k==="Enter";if(guest)hostLink?.send({type:"pick",dir,ready});else pick(localId,dir,ready);return}held[k]=down;if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:held})}
 onkeydown=e=>keyboard(e,true);onkeyup=e=>keyboard(e,false);onblur=()=>{held={};if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:{}})};
 function duel(){let arr=phase==="idle"?[fighter(0,0),fighter(1,3)]:players;let key=arr.map(p=>[p.i,p.w,phase==="idle"?0:score[p.team],p.hp<=0]).join("/") + phase+cfg.mode;if(key===lastDuel)return;lastDuel=key;$("#duel").innerHTML=arr.map((p,i)=>(i===1&&arr.length===2?'<b class="vs">VS</b>':'')+'<div class="unit"><canvas id="p'+i+'" width="64" height="64"></canvas><span><small>'+(i===localId?'PLAYER':i<slots?'PLAYER':'CPU')+' 0'+(i+1)+'</small>'+(phase==="idle"?(i?'训练对手':'本机玩家'):weapons[p.w]+' · '+score[p.team]+' 胜'+(cfg.mode===2?' · '+['橙队','蓝队'][p.team]:''))+'</span></div>').join("");arr.forEach((p,i)=>portrait($("#p"+i).getContext("2d"),i))}
 let previous=[],oldShots=new Map(),lastRound=0,netStamp=0;
-function capture(){previous=players.map(p=>({x:p.x,y:p.y}));oldShots=new Map(shots.map(s=>[s.id,{x:s.x,y:s.y}]));lastRound=round}
-function blend(p,old,f){return old&&lastRound===round?{...p,x:old.x+(p.x-old.x)*f,y:old.y+(p.y-old.y)*f}:p}
+function capture(){previous=players.map(p=>({x:p.x,y:p.y,feet:p.feet,stride:p.stride||0}));oldShots=new Map(shots.map(s=>[s.id,{x:s.x,y:s.y}]));lastRound=round}
+function blend(p,old,f){
+ if(!old||lastRound!==round)return p;
+ const sample={...p,x:old.x+(p.x-old.x)*f,y:old.y+(p.y-old.y)*f};
+ if(p.feet!==undefined){sample.feet=old.feet+(p.feet-old.feet)*f;sample.stride=old.stride+((p.stride||0)-old.stride)*f}
+ return sample
+}
 let heard=0;
 arena.width=1280;arena.height=720;ctx.setTransform(2,0,0,2,0,0);
 let scenery=document.createElement("canvas"),sceneryKey="";
-scenery.width=640;scenery.height=360;
+const zoom=1.23,viewWidth=640/zoom;
+let cameraX=0,cameraTime=0,cameraRound=-1,spectator=0;
+scenery.width=worldWidth*2;scenery.height=720;
 function drawScenery(t){
- let key=map+":"+walls.map(o=>o.x+","+o.y).join("/");
- if(sceneryKey!==key){paintArena(scenery.getContext("2d"),walls,t,map);sceneryKey=key}
- ctx.imageSmoothingEnabled=false;ctx.drawImage(scenery,0,0)
+ if(sceneryKey!==map){
+  const c=scenery.getContext("2d");c.setTransform(2,0,0,2,0,0);
+  paintArena(c,[],t,map);sceneryKey=map
+ }
+ ctx.imageSmoothingEnabled=true;ctx.drawImage(scenery,0,0,worldWidth,360)
 }
-function draw(t,f){let idle=phase==="idle",arr=idle?[{...fighter(0,0),x:143,y:234},{...fighter(1,3),x:495,y:234}]:players.map((p,i)=>blend(p,previous[i],f));drawScenery(t);paintMechanisms(ctx,map,t*1000,features[map]);if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(290,246,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",320,232)}for(let p of arr){if(!p.hp)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}let p=players[localId];let txt=phase==="prep"?'第 '+round+' 回合 · '+(cfg.mirror?'镜像配装':'选择武器')+'<br>‹ '+weapons[p.w]+' ›<small>E '+specials[p.w]+'　／　'+(p.ready?'已就绪':(cfg.mirror?'Enter 就绪':'Q 换武器　Enter 就绪'))+'　'+Math.ceil(clock)+'s</small>':phase==="result"?message:phase==="done"?message.replace('回合','比赛')+'<small>Enter 返回大厅</small>':phase==="fight"&&!p.hp?'已出局 · 观战中':'';if($("#overlay").innerHTML!==txt)$("#overlay").innerHTML=txt;let hud=idle?"● 待机画面":'R'+round+'　'+(phase==="fight"?(clock>0?Math.ceil(clock)+' 秒':'争点 '+Math.max(0,...Object.values(cap)).toFixed(1)+'/5 秒'):'备战终端')+(phase==="fight"&&p?'　'+(p.w>=3?(p.reload?'换弹中':p.ammo?p.ammo+'/'+capacity[p.w]:'空弹 · J 枪托 / R 换弹')+'　':'')+'E '+(p.skill?'冷却中':specials[p.w]):'');if(hud!==lastHud){$("#live").textContent=hud;lastHud=hud}duel()}
+function draw(t,f){
+ let idle=phase==="idle",arr=idle?[{...fighter(0,6),x:512},{...fighter(1,3),x:764}]:players.map((p,i)=>blend(p,previous[i],f));
+ let focus=arr[localId];if(!focus?.hp){focus=arr.find(p=>p.hp&&p.i===spectator)||arr.find(p=>p.hp);if(focus)spectator=focus.i}
+ let aim=idle?center:(focus?.x??center)+(focus?.dx||0)*48;
+ let dest=Math.max(0,Math.min(worldWidth-viewWidth,aim-viewWidth/2));
+ cameraX=cameraRound!==round||idle?dest:cameraX+(dest-cameraX)*(1-Math.exp(-9*Math.min(.1,t-cameraTime)));
+ cameraRound=round;cameraTime=t;
+ ctx.save();ctx.scale(zoom,zoom);ctx.translate(-cameraX,-32);drawScenery(t);
+ paintMechanisms(ctx,map,t*1000,features[map]);paintProps(ctx,walls);
+ for(const p of arr)if(p.hp&&p.w===6){
+  const ray=traceRifle(p,arr);
+  ctx.strokeStyle="rgba(255,53,53,.8)";ctx.lineWidth=.8;ctx.beginPath();
+  ctx.moveTo(p.x+p.dx*Math.min(16,ray.distance),p.y);ctx.lineTo(ray.x,p.y);ctx.stroke();
+  if(ray.target||ray.prop){ctx.fillStyle="#ff6457";ctx.beginPath();ctx.arc(ray.x,p.y,1.7,0,Math.PI*2);ctx.fill()}
+ }
+ ctx.lineWidth=1;
+if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,246,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,232)}for(let p of arr){if(!p.hp)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
+ let edges=[0,0];for(const q of arr){
+  if(!q.hp||idle||q.i===localId)continue;
+  const sx=(q.x-cameraX)*zoom;if(sx>=10&&sx<=630)continue;
+  const side=+(sx>320),y=115+edges[side]++*19;
+  ctx.fillStyle="#24332f";ctx.fillRect(side?599:0,y-11,41,17);
+  ctx.fillStyle="#ffe4bd";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(side?'P'+(q.i+1)+' ›':'‹ P'+(q.i+1),side?618:20,y+1)
+ }
+ let p=players[localId];let txt=phase==="prep"?'第 '+round+' 回合 · '+(cfg.mirror?'镜像配装':'选择武器')+'<br>‹ '+weapons[p.w]+' ›<small>E '+specials[p.w]+'　／　'+(p.ready?'已就绪':(cfg.mirror?'Enter 就绪':'Q 换武器　Enter 就绪'))+'　'+Math.ceil(clock)+'s</small>':phase==="result"?message:phase==="done"?message.replace('回合','比赛')+'<small>Enter 返回大厅</small>':phase==="fight"&&!p.hp?'已出局 · 观战中 · ← → 切换角色':'';if($("#overlay").innerHTML!==txt)$("#overlay").innerHTML=txt;let hud=idle?"● 待机画面":'R'+round+'　'+(phase==="fight"?(clock>0?Math.ceil(clock)+' 秒':'争点 '+Math.max(0,...Object.values(cap)).toFixed(1)+'/5 秒'):'备战终端')+(phase==="fight"&&p?'　'+(p.w>=3?(p.reload?'换弹中':p.ammo?p.ammo+'/'+capacity[p.w]:'空弹 · J 枪托 / R 换弹')+'　':'')+'E '+(p.skill?'冷却中':specials[p.w]):'');if(hud!==lastHud){$("#live").textContent=hud;lastHud=hud}duel()}
 const tickSeconds=1/60;
 let prev=0,accumulator=0;
 function frame(t){
