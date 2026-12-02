@@ -22,9 +22,11 @@ function connectRoom(join,code){
  disconnect();const epoch=netEpoch;guest=join;if(join)lastCode=code;
  room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
  const id="ironyard-workshop-v4-"+room;
+ let stage="service", seated=false;
+ if(join)window.yardAnalytics?.room("room_join_attempt",stage);
  const active=()=>epoch===netEpoch;
  function status(msg){netMsg=msg;roomScreen()}
- function fail(msg){if(!active())return;disconnect();guest=join;room=join?code:"";retryJoin=join;if(phase!=="idle")resetLobby();status(msg)}
+ function fail(msg){if(!active())return;if(join&&!seated)window.yardAnalytics?.room("room_join_failed",stage);disconnect();guest=join;room=join?code:"";retryJoin=join;if(phase!=="idle")resetLobby();status(msg)}
  function deadline(msg,ms){clearTimeout(joinTimer);joinTimer=setTimeout(()=>fail(msg),ms)}
  status("正在连接联机服务…");deadline("联机服务连接超时。请检查网络，再试一次。",14000);
  try{peer=new Peer(join?"yard-player-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""):id)}catch{fail("浏览器无法初始化联机服务。");return}
@@ -50,25 +52,25 @@ function connectRoom(join,code){
  peer.on("open",()=>{
   if(!active())return;clearTimeout(joinTimer);
   if(!join){netReady=true;status("");return}
-  status("正在查找房主并建立直连…");deadline("未能连上房主。请确认双方打开最新版游戏；可用原房间码重试。",18000);
+  stage="lookup";status("正在查找房主并建立直连…");deadline("未能连上房主。请确认双方打开最新版游戏；可用原房间码重试。",18000);
   const c=hostLink=peer.connect(id,{reliable:true});
   const rtc=c.peerConnection;
   function inspectRoute(){
    if(!active()||c.open||!rtc)return;
    if(rtc.iceConnectionState==="failed"){fail("已找到房主，但网络未能建立直连。可重试或更换网络。");return}
    if(rtc.remoteDescription&&netMsg.startsWith("正在查找")){
-    status("已找到房主，正在建立点对点通道…");
+    stage="direct";window.yardAnalytics?.room("room_host_found",stage);status("已找到房主，正在建立点对点通道…");
     deadline("已找到房主，但双方网络未打通点对点通道。可用原码重试或更换网络。",16000)
    }
   }
   rtc?.addEventListener("signalingstatechange",inspectRoute);rtc?.addEventListener("iceconnectionstatechange",inspectRoute);
-  c.on("open",()=>{if(!active())return;status("已连接房主，正在确认席位…");deadline("房主未确认席位，请重试。",8000);c.send({type:"hello"})});
+  c.on("open",()=>{if(!active())return;if(stage==="lookup")window.yardAnalytics?.room("room_host_found","direct");stage="seat";status("已连接房主，正在确认席位…");deadline("房主未确认席位，请重试。",8000);c.send({type:"hello"})});
   c.on("error",()=>fail("点对点连接失败，请重试或更换网络。"));
   c.on("close",()=>fail("与房主的连接已断开。"));
   c.on("data",d=>{
    if(!active())return;
    if(d.type==="reject"){fail(d.reason);return}
-   if(d.type==="seat"){clearTimeout(joinTimer);localId=d.id;slots=d.count;Object.assign(cfg,d.cfg);status("P"+(localId+1)+" 已就位 · 等待房主开始");return}
+   if(d.type==="seat"){if(!seated)window.yardAnalytics?.room("room_join_success","seat");seated=true;clearTimeout(joinTimer);localId=d.id;slots=d.count;Object.assign(cfg,d.cfg);status("P"+(localId+1)+" 已就位 · 等待房主开始");return}
    if(d.type==="state"){const first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){geometry();heard=0;if(dialog.open)dialog.close();setup()}}
   })
  })
@@ -133,6 +135,7 @@ if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(ce
 const tickSeconds=1/60;
 let prev=0,accumulator=0;
 function frame(t){
+ window.yardAnalytics?.phase(phase,cfg);
  const dt=Math.min(.1,(t-(prev||t))/1000);prev=t;
  if(!guest){
   accumulator+=dt;
