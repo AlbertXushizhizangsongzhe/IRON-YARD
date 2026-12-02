@@ -4,27 +4,82 @@ let sound=true,ac,peer,links=[],guest=false,hostLink,room="",netMsg="",netReady=
 function beep(f,t){if(!sound||!ac)return;let o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=.017;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}
 function startAudio(){try{ac??=new AudioContext();ac.resume().catch(()=>{})}catch{}}
 $("#sound").onclick=()=>{startAudio();sound=!sound;$("#sound").textContent="♪ 音效 "+(sound?"开":"关");beep(300,.05)};
-keys.innerHTML=[["A / D","左右移动 / 转身"],["J","攻击 / 空弹枪托"],["Shift","滑铲"],["Space","跳跃"],["E","武器动作"],["R","换弹"],["Q","备战换武器"]].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join("");
+keys.innerHTML=[["A / D","左右移动 / 转身"],["J","攻击 / 空弹枪托"],["Shift","滑铲"],["Space","跳跃"],["S","下楼"],["E","武器动作"],["R","换弹"],["Q","备战换武器"]].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join("");
 function buttons(arr,val,field,cls){return '<div class="'+cls+'">'+arr.map((v,i)=>'<button data-field="'+field+'" data-v="'+i+'" aria-pressed="'+(val===i)+'" class="'+(val===i?'active':'')+'">'+v+'</button>').join("")+'</div>'}
 function mapPicker(){return '<label class="label">竞技场<select id="mapChoice">'+[...mapNames,'随机地图'].map((n,i)=>'<option '+(cfg.map===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
-function updateMapTag(){$(".maptag").innerHTML='MAP 0'+(map+1)+' <b>'+mapNames[map]+'</b>'+(['',' · 跳板上按空格',' · 传送带上跳起可脱离'][map])}
-function setup(){let live=phase!=="idle";$("#settings").innerHTML='<fieldset '+(live?'disabled':'')+' style="margin:0;padding:0;border:0">'+buttons(["对战 AI","好友联机"],+cfg.online,"online","tabs")+'<label class="label">对战模式</label>'+buttons(["1 v 1","四人混战","2 v 2"],cfg.mode,"mode","modes")+'<div class="pair"><label class="label">AI 难度<select id="lvl">'+["普通","难","高难","地狱"].map((x,i)=>'<option '+(i===cfg.level?'selected':'')+'>'+x+'</option>').join("")+'</select></label><label class="label">胜利条件<select id="goal"><option>先赢 3 回合</option><option '+(cfg.goal===5?'selected':'')+'>先赢 5 回合</option></select></label></div><label class="check"><input type="checkbox" id="mirror" '+(cfg.mirror?'checked':'')+'> 镜像武器局</label>'+(cfg.online?'<label class="check"><input type="checkbox" id="fill" '+(cfg.fill?'checked':'')+'> 空位补 AI</label>':'')+(cfg.online&&cfg.mode===2?'<label class="check"><input type="checkbox" id="allied" '+(cfg.allied?'checked':'')+'> P1 与 P2 同队</label>':'')+mapPicker()+'</fieldset><button class="launch" id="launch">'+(live?'返回大厅':cfg.online?'进入联机大厅':'▶　开始对战')+'<span>ENTER</span></button>';
-$("#settings").querySelectorAll("[data-field]").forEach(b=>b.onclick=()=>{cfg[b.dataset.field]=b.dataset.field==="online"?!!+b.dataset.v:+b.dataset.v;setup();$('#settings [data-field="'+b.dataset.field+'"][data-v="'+b.dataset.v+'"]').focus()});$("#mapChoice").onchange=e=>{cfg.map=e.target.selectedIndex;map=cfg.map===3?0:cfg.map;resetMap();updateMapTag()};updateMapTag();$("#lvl").onchange=e=>cfg.level=e.target.selectedIndex;$("#goal").onchange=e=>cfg.goal=e.target.selectedIndex?5:3;$("#mirror").onchange=e=>cfg.mirror=e.target.checked;if($("#fill"))$("#fill").onchange=e=>cfg.fill=e.target.checked;if($("#allied"))$("#allied").onchange=e=>cfg.allied=e.target.checked;$("#launch").onclick=launch}
+function updateMapTag(){$(".maptag").innerHTML='MAP 0'+(map+1)+' <b>'+mapNames[map]+'</b>'+(['',' · 跳板上按空格',' · 传送带上跳起可脱离',' · 空格二段跳 / S 下楼'][map])}
+function setup(){if(phase==="idle")resetMap();let live=phase!=="idle";$("#settings").innerHTML='<fieldset '+(live?'disabled':'')+' style="margin:0;padding:0;border:0">'+buttons(["对战 AI","好友联机"],+cfg.online,"online","tabs")+'<label class="label">对战模式</label>'+buttons(["1 v 1","四人混战","2 v 2"],cfg.mode,"mode","modes")+'<div class="pair"><label class="label">AI 难度<select id="lvl">'+["普通","难","高难","地狱"].map((x,i)=>'<option '+(i===cfg.level?'selected':'')+'>'+x+'</option>').join("")+'</select></label><label class="label">胜利条件<select id="goal"><option>先赢 3 回合</option><option '+(cfg.goal===5?'selected':'')+'>先赢 5 回合</option></select></label></div><label class="check"><input type="checkbox" id="mirror" '+(cfg.mirror?'checked':'')+'> 镜像武器局</label>'+(cfg.online?'<label class="check"><input type="checkbox" id="fill" '+(cfg.fill?'checked':'')+'> 空位补 AI</label>':'')+mapPicker()+'<label class="check"><input id="jump2" type="checkbox" '+(cfg.map===3?'checked disabled':cfg.doubleJump?'checked':'')+'> 二段跳'+(cfg.map===3?'（车间固定开启）':'')+'</label>'+([3,4].includes(cfg.map)?'<label class="check"><input id="moving" type="checkbox" '+(cfg.movingFlag?'checked':'')+'> 车间移动争点</label>':'')+'</fieldset><button class="launch" id="launch">'+(live?'返回大厅':cfg.online?'进入联机大厅':'▶　开始对战')+'<span>ENTER</span></button>';
+$("#settings").querySelectorAll("[data-field]").forEach(b=>b.onclick=()=>{cfg[b.dataset.field]=b.dataset.field==="online"?!!+b.dataset.v:+b.dataset.v;setup();$('#settings [data-field="'+b.dataset.field+'"][data-v="'+b.dataset.v+'"]').focus()});$("#mapChoice").onchange=e=>{cfg.map=e.target.selectedIndex;map=cfg.map===4?0:cfg.map;resetMap();setup()};updateMapTag();$("#lvl").onchange=e=>cfg.level=e.target.selectedIndex;$("#goal").onchange=e=>cfg.goal=e.target.selectedIndex?5:3;$("#mirror").onchange=e=>cfg.mirror=e.target.checked;if($("#fill"))$("#fill").onchange=e=>cfg.fill=e.target.checked;$("#jump2").onchange=e=>cfg.doubleJump=e.target.checked;if($("#moving"))$("#moving").onchange=e=>cfg.movingFlag=e.target.checked;$("#launch").onclick=launch}
 function launch(){startAudio();if(phase!=="idle"){modal('<h2>退出当前对局？</h2><button id="leave">退出对局</button>');$("#leave").onclick=()=>{disconnect();dialog.close();resetLobby()};return}if(cfg.online){openNet();return}slots=1;localId=0;newMatch();setup();document.activeElement.blur()}
 function modal(html){held={};if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:{}});$("#dialogBody").innerHTML=html;if(!dialog.open)dialog.showModal()}
-function resetLobby(){map=cfg.map===3?0:cfg.map;phase="idle";players=[];resetMap();lastDuel="";setup()}
-function disconnect(){netEpoch++;let p=peer;peer=null;p?.destroy();links=[];room="";guest=false;netReady=false;localId=0;lobbyCount=1;hostLink=null}
+function resetLobby(){map=cfg.map===4?0:cfg.map;phase="idle";players=[];resetMap();lastDuel="";setup()}
+let joinTimer,lastCode="",retryJoin=false;
+function disconnect(){clearTimeout(joinTimer);netEpoch++;retryJoin=false;let p=peer;peer=null;p?.destroy();links=[];room="";guest=false;netReady=false;localId=0;lobbyCount=1;hostLink=null}
 $("#closeDlg").onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(phase==="idle")disconnect()});
-function openNet(){modal('<h2>好友联机</h2><p>由房主选择赛制，好友输入六位房间码加入。</p><p><a href="iron-yard.html" download>下载便携网页版给好友</a></p><button id="create">创建房间</button><input id="code" type="text" maxlength="6" placeholder="六位房间码" aria-label="房间码"><button id="join">加入</button>');$("#create").onclick=()=>connectRoom(false);$("#join").onclick=()=>{let v=$("#code").value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(v))connectRoom(true,v);else $("#code").focus()};$("#code").onkeydown=e=>{if(e.key==="Enter")$("#join").click()}}
-function roomScreen(){modal('<h2>'+(room?'房间 '+room:'连接房间')+'</h2><p id="networkStatus"></p>'+(!guest&&netReady?'<button id="roomStart">开始对战</button>':'')+'<button id="retry">重新选择房间</button>');$("#networkStatus").textContent=netMsg||('已加入 '+lobbyCount+' / '+(cfg.mode?4:2)+' 人');$("#retry").onclick=()=>{disconnect();openNet()};if($("#roomStart"))$("#roomStart").onclick=()=>{slots=links.length+1;if(!cfg.fill&&slots<(cfg.mode?4:2)){netMsg="等待其他玩家加入，当前未启用 AI 补位。";roomScreen();return}newMatch();dialog.close();setup();sync()}}
-function connectRoom(join,code){disconnect();let epoch=netEpoch;guest=join;room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");netMsg="正在连接联机服务…";roomScreen();let id="ironyard-hd-v3-"+room;peer=new Peer(join?undefined:id);let fail=s=>{if(epoch!==netEpoch)return;netMsg=s;if(phase!=="idle")resetLobby();roomScreen()};peer.on("error",e=>fail("连接失败 · "+e.type+"。可重新创建或加入房间。"));peer.on("open",()=>{if(epoch!==netEpoch)return;if(!join){netReady=true;netMsg="";roomScreen();return}let c=hostLink=peer.connect(id,{reliable:true});c.on("open",()=>{netMsg="等待房主开始…";roomScreen()});c.on("data",d=>{if(d.type==="seat"){localId=d.id;Object.assign(cfg,d.cfg);netMsg="P"+(localId+1)+" 已就位 · 等待房主开始";roomScreen()}else if(d.type==="full"){fail("房间已满或已开局")}else if(d.type==="state"){let first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){heard=0;if(dialog.open)dialog.close();setup()}}});c.on("close",()=>fail("房主已断开连接。"))});peer.on("connection",c=>{c.on("open",()=>{if(phase!=="idle"||links.length>=(cfg.mode?3:1)){c.send({type:"full"});setTimeout(()=>c.close(),300);return}links.push(c);refreshSeats()});c.on("data",d=>{let i=links.indexOf(c)+1;if(i<=0)return;if(d.type==="keys")remoteKeys[i]=d.keys;if(d.type==="pick")pick(i,d.dir,d.ready)});c.on("close",()=>{if(epoch!==netEpoch)return;let i=links.indexOf(c);if(i<0)return;if(phase==="idle"){links.splice(i,1);refreshSeats()}else{disconnect();resetLobby();modal('<h2>玩家已离开，对局结束</h2>')}})})}
-function refreshSeats(){lobbyCount=links.length+1;links.forEach((c,i)=>c.send({type:"seat",id:i+1,cfg}));netMsg="";roomScreen()}
-function sync(){let d={type:"state",map,players,walls,shots,effects,score,phase,clock,round,cap,message};links.forEach(c=>{if(c.open)c.send(d)})}
+function openNet(){modal('<h2>好友联机</h2><p>由房主选择赛制，好友输入六位房间码加入。</p><p><a href="iron-yard.html" download>下载便携网页版给好友</a></p><button id="create">创建房间</button><input id="code" type="text" maxlength="6" placeholder="六位房间码" aria-label="房间码"><button id="join">加入</button>');$("#code").value=lastCode;$("#create").onclick=()=>connectRoom(false);$("#join").onclick=()=>{let v=$("#code").value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(v))connectRoom(true,v);else $("#code").focus()};$("#code").onkeydown=e=>{if(e.key==="Enter")$("#join").click()}}
+function roomScreen(){modal('<h2>'+(room&&(guest||netReady)?'房间 '+room:'连接房间')+'</h2><p id="networkStatus"></p>'+(!guest&&netReady?'<button id="roomStart">开始对战</button>':'')+(retryJoin?'<button id="sameRoom">重试加入</button>':'')+'<button id="retry">重新选择房间</button>');if($("#sameRoom"))$("#sameRoom").onclick=()=>connectRoom(true,lastCode);$("#networkStatus").textContent=netMsg||('已加入 '+lobbyCount+' / '+(cfg.mode?4:2)+' 人');$("#retry").onclick=()=>{disconnect();openNet()};if($("#roomStart"))$("#roomStart").onclick=()=>{slots=links.length+1;if(!cfg.fill&&slots<(cfg.mode?4:2)){netMsg="等待其他玩家加入，当前未启用 AI 补位。";roomScreen();return}newMatch();dialog.close();setup();sync()}}
+function connectRoom(join,code){
+ disconnect();const epoch=netEpoch;guest=join;if(join)lastCode=code;
+ room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
+ const id="ironyard-workshop-v4-"+room;
+ const active=()=>epoch===netEpoch;
+ function status(msg){netMsg=msg;roomScreen()}
+ function fail(msg){if(!active())return;disconnect();guest=join;room=join?code:"";retryJoin=join;if(phase!=="idle")resetLobby();status(msg)}
+ function deadline(msg,ms){clearTimeout(joinTimer);joinTimer=setTimeout(()=>fail(msg),ms)}
+ status("正在连接联机服务…");deadline("联机服务连接超时。请检查网络，再试一次。",14000);
+ try{peer=new Peer(join?"yard-player-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""):id)}catch{fail("浏览器无法初始化联机服务。");return}
+ peer.on("error",e=>fail(({"peer-unavailable":"找不到房间。请核对六位码，并确认房主仍在大厅。","unavailable-id":"房间码被占用，请重新创建。","network":"与联机服务的连接中断。","socket-error":"联机服务连接失败。","webrtc":"双方网络未能建立点对点连接。"}[e.type])||"联机连接失败 · "+e.type));
+ peer.on("connection",c=>{
+  if(!active()||join){c.close();return}
+  const handshake=setTimeout(()=>{if(!links.includes(c))c.close()},12000);
+  c.on("data",d=>{
+   if(!active())return;
+   if(d.type==="hello"){
+    clearTimeout(handshake);
+    if(links.includes(c)){if(phase==="idle")refreshSeats();return}
+    const reason=phase!=="idle"?"比赛已开始":links.length>=(cfg.mode?3:1)?"房间已满":"";
+    if(reason){c.send({type:"reject",reason});setTimeout(()=>c.close(),400);return}
+    links.push(c);refreshSeats();return
+   }
+   const i=links.indexOf(c)+1;if(i<1)return;
+   if(d.type==="keys")remoteKeys[i]=d.keys;if(d.type==="pick")pick(i,d.dir,d.ready)
+  });
+  c.on("close",()=>{clearTimeout(handshake);if(!active())return;const i=links.indexOf(c);if(i<0)return;
+   if(phase==="idle"){links.splice(i,1);refreshSeats()}else fail("玩家离开，对局结束。")})
+ });
+ peer.on("open",()=>{
+  if(!active())return;clearTimeout(joinTimer);
+  if(!join){netReady=true;status("");return}
+  status("正在查找房主并建立直连…");deadline("未能连上房主。请确认双方打开最新版游戏；可用原房间码重试。",18000);
+  const c=hostLink=peer.connect(id,{reliable:true});
+  const rtc=c.peerConnection;
+  function inspectRoute(){
+   if(!active()||c.open||!rtc)return;
+   if(rtc.iceConnectionState==="failed"){fail("已找到房主，但网络未能建立直连。可重试或更换网络。");return}
+   if(rtc.remoteDescription&&netMsg.startsWith("正在查找")){
+    status("已找到房主，正在建立点对点通道…");
+    deadline("已找到房主，但双方网络未打通点对点通道。可用原码重试或更换网络。",16000)
+   }
+  }
+  rtc?.addEventListener("signalingstatechange",inspectRoute);rtc?.addEventListener("iceconnectionstatechange",inspectRoute);
+  c.on("open",()=>{if(!active())return;status("已连接房主，正在确认席位…");deadline("房主未确认席位，请重试。",8000);c.send({type:"hello"})});
+  c.on("error",()=>fail("点对点连接失败，请重试或更换网络。"));
+  c.on("close",()=>fail("与房主的连接已断开。"));
+  c.on("data",d=>{
+   if(!active())return;
+   if(d.type==="reject"){fail(d.reason);return}
+   if(d.type==="seat"){clearTimeout(joinTimer);localId=d.id;slots=d.count;Object.assign(cfg,d.cfg);status("P"+(localId+1)+" 已就位 · 等待房主开始");return}
+   if(d.type==="state"){const first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){geometry();heard=0;if(dialog.open)dialog.close();setup()}}
+  })
+ })
+}
+function refreshSeats(){lobbyCount=links.length+1;links.forEach((c,i)=>c.send({type:"seat",id:i+1,count:lobbyCount,cfg}));netMsg="";roomScreen()}
+function sync(){let d={type:"state",map,players,walls,shots,effects,score,phase,clock,round,cap,message};links.forEach(c=>{if(c.open&&!(c.dataChannel?.bufferedAmount>24000))c.send(d)})}
 function pick(i,dir,ready){if(phase!=="prep"||!players[i]||players[i].ready)return;if(ready)players[i].ready=true;else if(!cfg.mirror)equip(players[i],players[i].w+dir)}
 function keyboard(e,down){if(dialog.open)return;let k=e.code;if(phase==="idle"){if(down&&k==="Enter"&&(document.activeElement===document.body||document.activeElement===document.documentElement)){e.preventDefault();launch()}return}if(!["Tab","F5","F12"].includes(k))e.preventDefault();if(down&&k==="Escape"){launch();return}if(phase==="fight"&&!players[localId]?.hp&&["ArrowLeft","ArrowRight"].includes(k)&&down&&!e.repeat){
  let alive=players.filter(p=>p.hp),i=alive.findIndex(p=>p.i===spectator);
  if(alive.length)spectator=alive[(i+(k==="ArrowLeft"?-1:1)+alive.length)%alive.length].i;return}
-if(phase==="done"&&down&&k==="Enter"){disconnect();resetLobby();return}if(phase==="prep"&&down&&!e.repeat&&["ArrowLeft","ArrowRight","KeyQ","Enter"].includes(k)){let dir=k==="ArrowLeft"?-1:1,ready=k==="Enter";if(guest)hostLink?.send({type:"pick",dir,ready});else pick(localId,dir,ready);return}held[k]=down;if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:held})}
+if(phase==="done"&&down&&k==="Enter"){disconnect();resetLobby();return}if(phase==="prep"&&down&&!e.repeat&&["ArrowLeft","ArrowRight","KeyQ","Enter"].includes(k)){let dir=k==="ArrowLeft"?-1:1,ready=k==="Enter";if(guest)hostLink?.send({type:"pick",dir,ready});else pick(localId,dir,ready);return}if(!!held[k]===down)return;held[k]=down;if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:held})}
 onkeydown=e=>keyboard(e,true);onkeyup=e=>keyboard(e,false);onblur=()=>{held={};if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:{}})};
 function duel(){let arr=phase==="idle"?[fighter(0,0),fighter(1,3)]:players;let key=arr.map(p=>[p.i,p.w,phase==="idle"?0:score[p.team],p.hp<=0]).join("/") + phase+cfg.mode;if(key===lastDuel)return;lastDuel=key;$("#duel").innerHTML=arr.map((p,i)=>(i===1&&arr.length===2?'<b class="vs">VS</b>':'')+'<div class="unit"><canvas id="p'+i+'" width="64" height="64"></canvas><span><small>'+(i===localId?'PLAYER':i<slots?'PLAYER':'CPU')+' 0'+(i+1)+'</small>'+(phase==="idle"?(i?'训练对手':'本机玩家'):weapons[p.w]+' · '+score[p.team]+' 胜'+(cfg.mode===2?' · '+['橙队','蓝队'][p.team]:''))+'</span></div>').join("");arr.forEach((p,i)=>portrait($("#p"+i).getContext("2d"),i))}
 let previous=[],oldShots=new Map(),lastRound=0,netStamp=0;
@@ -35,21 +90,23 @@ function blend(p,old,f){
  if(p.feet!==undefined){sample.feet=old.feet+(p.feet-old.feet)*f;sample.stride=old.stride+((p.stride||0)-old.stride)*f}
  return sample
 }
-let heard=0;
+let lastOverlay="";let heard=0;
 arena.width=1280;arena.height=720;ctx.setTransform(2,0,0,2,0,0);
 let scenery=document.createElement("canvas"),sceneryKey="";
 const zoom=1.23,viewWidth=640/zoom;
 let cameraX=0,cameraTime=0,cameraRound=-1,spectator=0;
 scenery.width=worldWidth*2;scenery.height=720;
 function drawScenery(t){
- if(sceneryKey!==map){
+ if(sceneryKey!==map+":"+worldWidth){
   const c=scenery.getContext("2d");c.setTransform(2,0,0,2,0,0);
-  paintArena(c,[],t,map);sceneryKey=map
+  paintArena(c,[],t,map);
+  for(const f of platforms){let k=1280/worldWidth;c.fillStyle="#473d32";c.fillRect(f.x*k,f.y,f.w*k,7);c.fillStyle="#e0a35d";c.fillRect(f.x*k,f.y,f.w*k,2)}
+  sceneryKey=map+":"+worldWidth
  }
- ctx.imageSmoothingEnabled=true;ctx.drawImage(scenery,0,0,worldWidth,360)
+ ctx.imageSmoothingEnabled=true;ctx.drawImage(scenery,cameraX/worldWidth*scenery.width,0,viewWidth/worldWidth*scenery.width,scenery.height,cameraX,0,viewWidth,360)
 }
 function draw(t,f){
- let idle=phase==="idle",arr=idle?[{...fighter(0,6),x:512},{...fighter(1,3),x:764}]:players.map((p,i)=>blend(p,previous[i],f));
+ let idle=phase==="idle",arr=idle?[{...fighter(0,6),x:center-128},{...fighter(1,3),x:center+124}]:players.map((p,i)=>blend(p,previous[i],f));
  let focus=arr[localId];if(!focus?.hp){focus=arr.find(p=>p.hp&&p.i===spectator)||arr.find(p=>p.hp);if(focus)spectator=focus.i}
  let aim=idle?center:(focus?.x??center)+(focus?.dx||0)*48;
  let dest=Math.max(0,Math.min(worldWidth-viewWidth,aim-viewWidth/2));
@@ -64,7 +121,7 @@ function draw(t,f){
   if(ray.target||ray.prop){ctx.fillStyle="#ff6457";ctx.beginPath();ctx.arc(ray.x,p.y,1.7,0,Math.PI*2);ctx.fill()}
  }
  ctx.lineWidth=1;
-if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,246,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,232)}for(let p of arr){if(!p.hp)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
+if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,flagHeight()-4,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,flagHeight()-18);if(map===3&&cfg.movingFlag&&(-clock)%8>=6)ctx.fillText("下一处 ⚑",center,flagHeight(1)-12)}for(let p of arr){if(!p.hp||p.x<cameraX-45||p.x>cameraX+viewWidth+45)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);if(s.wave){paintWave(ctx,s);continue}ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
  let edges=[0,0];for(const q of arr){
   if(!q.hp||idle||q.i===localId)continue;
   const sx=(q.x-cameraX)*zoom;if(sx>=10&&sx<=630)continue;
@@ -72,7 +129,7 @@ if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(ce
   ctx.fillStyle="#24332f";ctx.fillRect(side?599:0,y-11,41,17);
   ctx.fillStyle="#ffe4bd";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(side?'P'+(q.i+1)+' ›':'‹ P'+(q.i+1),side?618:20,y+1)
  }
- let p=players[localId];let txt=phase==="prep"?'第 '+round+' 回合 · '+(cfg.mirror?'镜像配装':'选择武器')+'<br>‹ '+weapons[p.w]+' ›<small>E '+specials[p.w]+'　／　'+(p.ready?'已就绪':(cfg.mirror?'Enter 就绪':'Q 换武器　Enter 就绪'))+'　'+Math.ceil(clock)+'s</small>':phase==="result"?message:phase==="done"?message.replace('回合','比赛')+'<small>Enter 返回大厅</small>':phase==="fight"&&!p.hp?'已出局 · 观战中 · ← → 切换角色':'';if($("#overlay").innerHTML!==txt)$("#overlay").innerHTML=txt;let hud=idle?"● 待机画面":'R'+round+'　'+(phase==="fight"?(clock>0?Math.ceil(clock)+' 秒':'争点 '+Math.max(0,...Object.values(cap)).toFixed(1)+'/5 秒'):'备战终端')+(phase==="fight"&&p?'　'+(p.w>=3?(p.reload?'换弹中':p.ammo?p.ammo+'/'+capacity[p.w]:'空弹 · J 枪托 / R 换弹')+'　':'')+'E '+(p.skill?'冷却中':specials[p.w]):'');if(hud!==lastHud){$("#live").textContent=hud;lastHud=hud}duel()}
+ let p=players[localId];let txt=phase==="prep"?'第 '+round+' 回合 · '+(cfg.mirror?'镜像配装':'选择武器')+'<br>‹ '+weapons[p.w]+' ›<small>E '+specials[p.w]+'　／　'+(p.ready?'已就绪':(cfg.mirror?'Enter 就绪':'Q 换武器　Enter 就绪'))+'　'+Math.ceil(clock)+'s</small>':phase==="result"?message:phase==="done"?message.replace('回合','比赛')+'<small>Enter 返回大厅</small>':phase==="fight"&&!p.hp?'已出局 · 观战中 · ← → 切换角色':'';if(lastOverlay!==txt){$("#overlay").innerHTML=txt;lastOverlay=txt};let hud=idle?"● 待机画面":'R'+round+'　'+(phase==="fight"?(clock>0?Math.ceil(clock)+' 秒':'争点 '+Math.max(0,...Object.values(cap)).toFixed(1)+'/5 秒'):'备战终端')+(phase==="fight"&&p?'　'+(isGun(p.w)?(p.reload?'换弹中':p.ammo?p.ammo+'/'+capacity[p.w]:'空弹 · J 枪托 / R 换弹')+'　':'')+'E '+(p.skill?'冷却中':specials[p.w]):'');if(hud!==lastHud){$("#live").textContent=hud;lastHud=hud}duel()}
 const tickSeconds=1/60;
 let prev=0,accumulator=0;
 function frame(t){

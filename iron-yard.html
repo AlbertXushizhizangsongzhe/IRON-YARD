@@ -19,7 +19,8 @@
   const skyColors=[
     ['#344959','#778688','#c1ae8a','#e5bd86','#b3aaa0','#778584','#53686d','#3c5256','#afa184'],
     ['#263f55','#617b89','#abc1bc','#d4d8bc','#93adb0','#758e96','#4e6875','#344e5a','#8baba9'],
-    ['#3d3b4c','#736574','#a88a83','#e7ac84','#b39896','#867782','#665d68','#4e4a57','#ab9188']
+    ['#3d3b4c','#736574','#a88a83','#e7ac84','#b39896','#867782','#665d68','#4e4a57','#ab9188'],
+    ['#384749','#586865','#7e8579','#b6aa88','#798a81','#647772','#536861','#405353','#b7aa89']
   ];
   function box(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
   function shape(c,points,fill,edge,wt=1){
@@ -58,7 +59,7 @@
   }
   function panorama(map){
     const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const c=cv.getContext('2d');c.scale(2,2);
-    const s=skyColors[map],rnd=seeded(9701+map*913),sunX=[880,357,1040][map],sunY=[74,46,69][map];
+    const s=skyColors[map],rnd=seeded(9701+map*913),sunX=[880,357,1040,650][map],sunY=[74,46,69,56][map];
     box(c,0,0,W,230,gradient(c,0,226,s.slice(0,4)));box(c,0,0,W,213,glow(c,sunX,sunY,180,'#ffe6ac60','#ffe6ac00'));
     oval(c,sunX,sunY,map===1?15:23,map===1?15:23,'#ffe7bba6');
     // Long translucent brush shapes share a common wind direction across depth layers.
@@ -93,7 +94,7 @@
         for(let i=0;i<4;i++)box(c,-67+i*7,-20,4,3,'#627e86');
         for(let i=0;i<4;i++)container(c,-27+i*28,-14,27,11,i%2?'#8f8276':'#748c8a','#a6a89a');c.restore();
       }
-    }else{
+    }else if(map===2){
       for(let x=-25;x<W;x+=153){
         box(c,x,128,151,72,s[6]);shape(c,[[x-4,128],[x+117,109],[x+149,128]],s[7]);stroke(c,[[x-4,128],[x+117,109]],s[8],1.5);
         for(let j=0;j<9;j++){box(c,x+9+j*15,139,10,17,'#494e58');box(c,x+10+j*15,140,8,6,j%4?'#949190':'#c0a78b');box(c,x+10+j*15,148,8,6,'#838384')}
@@ -101,6 +102,36 @@
       for(const x of [82,153,676,708,1011]){
         shape(c,[[x-7,139],[x-3,65],[x+3,65],[x+8,139]],s[6]);box(c,x-4,63,8,4,s[7]);
         for(let j=0;j<10;j++)oval(c,x+5+j*6,59-j*2.8,5+j*2.5,4+j*.82,'#b9a49d23',-.18)
+      }
+    }
+    if(map===3){
+      // Tall clerestory windows and suspended steelwork define the workshop interior.
+      box(c,0,0,W,206,gradient(c,0,206,['#283d43','#3f5555','#586960']));
+      for(let x=-52;x<W;x+=161){
+        box(c,x,29,147,82,'#263f43');
+        box(c,x+3,32,141,76,gradient(c,32,108,['#7e9a94','#b6b6a1','#8f9d90']));
+        for(let k=1;k<6;k++)box(c,x+k*24,32,2.4,76,'#4d6767');
+        for(let j=1;j<3;j++)box(c,x+3,33+j*25,141,2,'#536c69');
+        shape(c,[[x+4,110],[x+75,110],[x+4,205],[x-85,205]],'#f7d9980c');
+        box(c,x+145,22,9,183,'#364a4a');stroke(c,[[x+147,22],[x+147,192]],'#718079',1);
+      }
+      for(const y of [12,117]){box(c,0,y,W,10,'#2c4245');box(c,0,y,W,1.7,'#71827b');
+        for(let x=-18;x<W;x+=33)stroke(c,[[x,y+9],[x+16,y+2],[x+32,y+9]],'#536a64',1.6)}
+      for(let x=70;x<W;x+=280){
+        box(c,x,120,25,8,'#a89771');stroke(c,[[x+9,127],[x+9,146]],'#b8ae93',1);
+        curve(c,x+9,146,x+9,154,x+15,148,'#bfb79c',2);
+        // Angled drill heads, work lights and vices behind the front rail.
+        box(c,x-10,188,122,5,'#879587');box(c,x-7,193,115,9,'#3e5552');
+        shape(c,[[x+3,187],[x+6,182],[x+12,181],[x+12,154],[x+22,154],[x+22,160],[x+17,160],[x+17,182],[x+26,184],[x+26,187]],'#788a7d');
+        oval(c,x+16,153,6,4,'#8c9c8a');box(c,x+32,185,19,3,'#ae9273');
+        shape(c,[[x+57,186],[x+61,180],[x+65,180],[x+67,182],[x+74,180],[x+75,187]],'#798c81');
+        stroke(c,[[x+84,187],[x+88,173],[x+81,167]],'#98a495',2);oval(c,x+79,167,4.4,2.8,'#b6b299');
+        for(let k=0;k<3;k++){oval(c,x+103,185-4*k,6,2.8,'#899789');oval(c,x+103,185-4*k,2,1.1,'#52685f')}
+      }
+      for(const x of [211,516,834,1100]){
+        oval(c,x,156,18,18,'#354c4e');oval(c,x,156,15,15,'#586d65');
+        for(let k=0;k<5;k++){const a=k*TAU/5;oval(c,x+7*Math.cos(a),156+7*Math.sin(a),8,3.3,'#829186',a+.55)}
+        oval(c,x,156,3.4,3.4,'#405756');
       }
     }
     // Midground loading aprons, safety rail and pools of light under the fixtures.
@@ -123,7 +154,7 @@
       stroke(c,[[x+2,308],[x+90,268],[x+96,268],[x+8,308]],'#596660',2.2);
       for(const xx of [6,97])for(const yy of [269,307]){oval(c,x+xx,yy,1.3,1.3,'#8b9687')}
     }
-    const labels=[['FREIGHT','YARD  /  01'],['DRY DOCK','BERTH  /  02'],['SORTING','MILL  /  03']][map];
+    const labels=[['FREIGHT','YARD  /  01'],['DRY DOCK','BERTH  /  02'],['SORTING','MILL  /  03'],['WORKSHOP','BAY  /  04']][map];
     for(let x=22;x<W;x+=424){box(c,x,271,79,25,'#394848');caption(c,labels[0],x+4,283,11,'#b5b7a3');caption(c,labels[1],x+4,292,6,'#99a696')}
     for(const y of [323,341]){
       box(c,0,y,W,8,gradient(c,y,y+8,['#23343a','#65706b','#394a4b','#192a30']));for(let x=36;x<W;x+=97)box(c,x,y-1,6,10,'#69736b')
@@ -132,12 +163,12 @@
   }
   const scenes=[];
   window.paintArena=(c,walls,t,map=0)=>{
-    map=Number(map);if(![0,1,2].includes(map))map=0;
+    map=Number(map);if(![0,1,2,3].includes(map))map=0;
     c.save();c.imageSmoothingEnabled=true;
     c.drawImage(scenes[map]||(scenes[map]=panorama(map)),0,0,W,H);c.restore();
   };
   function crate(c,o){
-    const {x,y,w,h}=o,ratio=Math.max(0,Math.min(1,(o.hp??100)/(o.maxHp||o.maxhp||100)));
+    const {x,y,w,h}=o,ratio=Math.max(0,Math.min(1,(o.hp??60)/(o.maxHp||60)));
     c.save();box(c,x+2,y+2,w,h,'#26353755');
     box(c,x,y,w,h,gradient(c,y,y+h,['#c49b6d','#af8058','#896043']));
     for(let i=5;i<w-4;i+=9){
@@ -205,7 +236,12 @@
     if(w===0){shape(c,[[2,-1.2],[17,-2.6],[14,.3],[2,1.3]],'#dbe7de','#637b7a',.65);stroke(c,[[1,-2.6],[2,2.7]],'#c69d69',1.8);stroke(c,[[-3,.2],[1,0]],'#79614e',2)}
     else if(w===1){stroke(c,[[-7,0],[20,0]],'#a88a65',1.75);shape(c,[[17,-1.5],[25,0],[17,1.5]],'#d4e3d8','#748b88',.5)}
     else if(w===2){stroke(c,[[-4,0],[13,0]],'#a78660',2.2);shape(c,[[8,-3],[12,-3],[15,-6],[17,-4],[16,2],[13,5],[9,5],[10,2]],'#bbccc6','#60716d',.85)}
-    else{
+    else if(w===7){
+      stroke(c,[[-4,2],[13,-3]],'#594c43',3.2);stroke(c,[[-4,1.6],[13,-3.2]],'#af906b',1.8);
+      shape(c,[[8,-6],[10,-9],[16,-9],[19,-1],[17,1],[12,3]],'#718c8c','#394d50',1);
+      shape(c,[[10,-8],[15,-8],[16,-5],[11,-5]],'#a3b8b1');
+      stroke(c,[[11,-6],[13.5,-.4]],'#f1c77c',1.5);stroke(c,[[14,-7.3],[16.7,-1.2]],'#dba561',1.2);
+    }else{
       const len=[0,0,0,8.5,17,14,26][w]||10;
       shape(c,[[-5,-.8],[-1,-2],[5,-1.7],[5,1],[-1,1.2],[-4,3]],w===4?'#926d4d':'#4b5655','#303d3d',.7);
       box(c,1,-2,len*.68,2.7,'#53605e');box(c,len*.54,-1.6,len*.46,1.8,'#89948a');box(c,len-1,-1.9,2,2.3,'#465556');
@@ -214,6 +250,15 @@
       if(w===5)shape(c,[[5,.3],[7,.3],[6.5,4],[4.8,3.4]],'#45514c');
       if(w===6){box(c,2,-4.2,7,1.6,'#435749');box(c,1.5,-4.5,1.4,2.1,'#9cac97');box(c,3,-3,1,1.4,'#344742');stroke(c,[[10,.5],[13,2.5]],'#9a8062',1.8)}
     }
+  }
+  const gearSprites=[],bodySprites=[];
+  function sprite(cache,key,x,y,w,h,paint){
+    if(!cache[key]){
+      const cv=document.createElement('canvas');cv.width=w*3;cv.height=h*3;
+      const ctx=cv.getContext('2d');ctx.scale(3,3);ctx.translate(-x,-y);
+      ctx.lineJoin='round';ctx.lineCap='round';paint(ctx);cache[key]=cv
+    }
+    return cache[key]
   }
   window.paintFighter=(c,p,t=0)=>{
     if(p.hp<=0)return;
@@ -233,15 +278,28 @@
       limb([[toe-1,bootY-1.3],[toe+2.5,bootY-1.1]],2,'#354442');
     }
     c.save();c.translate(sl?-2:0,bob);
-    const ny=sl?-3:-8;
-    shape(c,[[-4,ny+2],[-7,ny+4],[-7,hipY-1],[-3,hipY+1],[2,hipY+1],[4,ny+5],[3,ny+2]],col[1],'#3e4944',1);
-    shape(c,[[-5,ny+3],[0,ny+2],[3,ny+4],[2,hipY-1],[-3,hipY]],col[4]);
-    stroke(c,[[-4,ny+3],[-1,ny+7],[2,ny+8]],col[0],1.5);
-    shape(c,[[-6,ny+3],[-8,ny+2],[-9,ny+6],[-7,ny+9],[-5,ny+7]],'#5c6153');
-    head(c,i,sl?-3:0,ny-2);
+    const torso=sprite(bodySprites,i*2+Number(sl),-14,-21,26,32,ctx=>{
+      const ny=sl?-3:-8,baseHip=sl?1:4;
+    shape(ctx,[[-4,ny+2],[-7,ny+4],[-7,baseHip-1],[-3,baseHip+1],[2,baseHip+1],[4,ny+5],[3,ny+2]],col[1],'#3e4944',1);
+    shape(ctx,[[-5,ny+3],[0,ny+2],[3,ny+4],[2,baseHip-1],[-3,baseHip]],col[4]);
+    stroke(ctx,[[-4,ny+3],[-1,ny+7],[2,ny+8]],col[0],1.5);
+    shape(ctx,[[-6,ny+3],[-8,ny+2],[-9,ny+6],[-7,ny+9],[-5,ny+7]],'#5c6153');
+    head(ctx,i,sl?-3:0,ny-2);
+    });
+    c.drawImage(torso,-14,-21,26,32);
     c.restore();
     c.translate(-kick*1.6,0);limb([[-2,sl?-.8:-4],[1.5,1.2],[5,.1]],2.6,col[1]);
-    c.translate(5,0);gun(c,p.w||0);oval(c,-.5,.3,1.45,1.15,col[3]);
+    c.translate(5,0);const w=p.w||0;
+    const gear=sprite(gearSprites,w,-9,-12,40,24,ctx=>gun(ctx,w));c.drawImage(gear,-9,-12,40,24);oval(c,-.5,.3,1.45,1.15,col[3]);
+    if(w===0&&p.guard>0){
+      const life=Math.max(0,Math.min(1,(p.guardHP??50)/(p.guardMaxHP||50)));
+      const glow=life>.54?'#d4eee8':life>.27?'#f4d08c':'#f69a7c';
+      c.beginPath();c.moveTo(5,-10);c.quadraticCurveTo(16,-4,10,6);c.quadraticCurveTo(8,10,5,12);c.quadraticCurveTo(1,5,2,-6);c.closePath();
+      c.fillStyle='#77c8c53b';c.fill();c.strokeStyle=glow;c.lineWidth=1.3;c.stroke();
+      if(life<.75)stroke(c,[[9,-6],[6,-2],[8,1],[5,4]],glow,.8);
+      if(life<.4)stroke(c,[[10,5],[7,3],[6,6],[4,7]],glow,.8);
+      stroke(c,[[2,-12],[11,-12]],'#455755',1.5);stroke(c,[[2,-12],[2+9*life,-12]],glow,1.5);
+    }
     if(shine>.1){c.globalAlpha=shine*.7;oval(c,-6,-4,4,5,'#fff2bc')}
     c.restore()
   };
@@ -250,6 +308,16 @@
     box(c,0,0,64,64,gradient(c,0,64,['#465858','#25383b']));oval(c,37,27,24,24,'#a3aa8e20');
     shape(c,[[-4,64],[7,48],[25,41],[43,41],[60,51],[69,64]],col[1]);shape(c,[[8,64],[17,49],[32,43],[50,48],[56,64]],col[4]);
     stroke(c,[[17,48],[27,58],[43,63]],col[0],3);head(c,i,32,29,3.55);c.restore()
+  };
+  const waveSprites=[];
+  window.paintWave=(c,s)=>{
+    const pic=sprite(waveSprites,0,-30,-17,48,34,ctx=>{
+      shape(ctx,[[-28,5],[-9,1],[-20,-2],[-5,-3],[-10,-10],[0,-6],[-1,-14],[8,-9],[14,-1],[10,5],[1,11],[-6,13],[-4,7],[-13,9],[-9,5]],'#53a99c65');
+      ctx.beginPath();ctx.moveTo(-8,-14);ctx.bezierCurveTo(10,-11,14,-3,14,0);ctx.bezierCurveTo(12,5,6,12,-9,15);ctx.bezierCurveTo(2,8,5,4,6,0);ctx.quadraticCurveTo(4,-7,-8,-14);ctx.fillStyle='#91e1c8';ctx.fill();
+      curve(ctx,0,-10,11,-5,12,0,'#fff1b4',1.6);curve(ctx,12,0,10,5,0,11,'#fcebb0',1.4);
+      stroke(ctx,[[-24,2],[-15,1]],'#9fe2bb',1);stroke(ctx,[[-17,-6],[-10,-5]],'#e6da94',.85)
+    });
+    c.save();c.translate(s.x,s.y-12);c.scale(s.dx<0?-1:1,1);c.drawImage(pic,-30,-17,48,34);c.restore()
   };
   window.paintEffect=(c,e,localId)=>{
     const u=Math.max(0,Math.min(1,1-e.t/(e.life||1))),a=e.a||0,r=e.r||12,dir=Math.cos(a)<0?-1:1;
@@ -278,27 +346,42 @@
   };
 })();
 </script><script>"use strict";
-const weapons=["短剑","长枪","战斧","手枪","霰弹枪","冲锋枪","狙击枪"], specials=["格挡","架枪","回旋斩","稳枪点射","枪托推击","集中连射","固定护盾"], capacity=[0,0,0,8,2,20,3];
-const cfg={map:0,online:false,mode:0,level:0,goal:3,mirror:false,fill:true,allied:true};
+const weapons=["短剑","长枪","战斧","手枪","霰弹枪","冲锋枪","狙击枪","震荡锤"], specials=["格挡","架枪","回旋斩","稳枪点射","枪托推击","集中连射","固定护盾","震荡波"], capacity=[0,0,0,8,2,20,3,0];
+const cfg={map:0,online:false,mode:0,level:0,goal:3,mirror:false,fill:true,doubleJump:false,movingFlag:false};
 const floorY=250;
-const worldWidth=1280, center=worldWidth/2;
+let worldWidth=1280,center=640;
+const isGun=w=>w>=3&&w<=6;
 const spawn=[463,817,400,880];
 let players=[],walls=[],shots=[],effects=[],score=[],phase="idle",clock=0,round=0,cap={},message="",lastMirror=-1,localId=0,slots=1,aiInputs={},held={},remoteKeys={},demoTime=0;
-const mapNames=["货运堆场","弹射船坞","逆流分拣站"];
-const layouts=[[[235,218,34,32,"crate"],[547,230,32,20,"crate"],[701,230,32,20,"crate"],[1011,218,34,32,"crate"]],[],[]];
-const features=[[],[
+const mapNames=["货运堆场","弹射船坞","逆流分拣站","换班车间"];
+const layouts=[[[235,218,34,32,"crate"],[547,230,32,20,"crate"],[701,230,32,20,"crate"],[1011,218,34,32,"crate"]],[],[],[]];
+const baseFeatures=[[],[
  {type:"pad",x:487,y:250,w:36,h:8,dx:1,tx:747},
  {type:"pad",x:757,y:250,w:36,h:8,dx:-1,tx:533}],
  [{type:"belt",x:355,y:250,w:255,h:10,dx:1},
-  {type:"belt",x:670,y:250,w:255,h:10,dx:-1}]];
+  {type:"belt",x:670,y:250,w:255,h:10,dx:-1}],[]];
 let map=0,serial=0;
 function inside(x,y,f,r=0){return x+r>f.x&&x-r<f.x+f.w&&y+r>f.y&&y-r<f.y+f.h}
 function fx(type,p,r=12,life=.2){effects.push({id:++serial,type,x:p.x,y:p.y,a:Math.atan2(p.dy,p.dx),r,w:p.w,owner:p.i,t:life,life})}
-function resetMap(){walls=layouts[map].map(([x,y,w,h,type])=>({x,y,w,h,type,hp:60}));shots=[];effects=[]}
-function fighter(i,w){let x=cfg.mode===2&&cfg.allied?[463,400,817,880][i]:spawn[i];return {x,y:floorY-16,feet:floorY,vy:0,i,w,dx:x<center?1:-1,dy:0,hp:100,team:cfg.mode===2?(cfg.allied?Math.floor(i/2):i%2):i,ammo:capacity[w],slide:0,jump:0,cd:0,skill:0,guard:0,brace:0,charge:0,burst:0,reload:0,wind:0,ready:false,old:{}}}
+let features=baseFeatures,platforms=[],teams=[0,1,0,1],spawnOrder=[0,1,2,3],botPhase=0;
+function geometry(){
+ worldWidth=cfg.mode?1920:1280;center=worldWidth/2;
+ const scale=worldWidth/1280;
+ features=baseFeatures.map(list=>list.map(f=>({...f,x:f.x*scale,w:f.w*scale,tx:f.tx*scale})));
+ platforms=map===3?[[.06,.70,190],[.76,.19,190],[.20,.60,130]].map(([x,w,y])=>({x:x*worldWidth,w:w*worldWidth,y})): [];
+}
+function flagHeight(offset=0){return map===3&&cfg.movingFlag?[250,190,130][(Math.floor(Math.max(0,-clock)/8)+offset)%3]:250}
+function shuffled(items){let result=items.slice();for(let i=result.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}return result}
+function resetMap(){geometry();walls=layouts[map].map(([x,y,w,h,type])=>({x:x*worldWidth/1280,y,w,h,type,hp:60}));shots=[];effects=[]}
+function fighter(i,w){
+ let zone=spawnOrder[i],team=cfg.mode===2?teams[i]:i;
+ let x=cfg.mode===1?[.10,.36,.64,.90][zone]*worldWidth:cfg.mode===2?worldWidth*([.24,.76][team]+.045*teams.slice(0,i).filter(t=>t===team).length):spawn[i];
+ let feet=cfg.mode===1&&map===3?[250,190,130,190][zone]:floorY;
+ return {x,y:feet-16,feet,vy:0,i,w,dx:x<center?1:-1,dy:0,hp:100,team,ammo:capacity[w],slide:0,jump:0,cd:0,skill:0,guard:0,guardHP:0,brace:0,charge:0,burst:0,reload:0,wind:0,ready:false,old:{}}}
 function equip(p,w){p.w=(w+weapons.length)%weapons.length;p.ammo=capacity[p.w]}
-function newRound(){let old=players;resetMap();round++;clock=5;phase="prep";cap={};aiInputs={};lastMirror=lastMirror<0?Math.floor(Math.random()*weapons.length):(lastMirror+1+Math.floor(Math.random()*(weapons.length-1)))%weapons.length;players=Array.from({length:cfg.mode?4:2},(_,i)=>fighter(i,cfg.mirror?lastMirror:old[i]?.w??(i?Math.floor(Math.random()*weapons.length):0)));held={};remoteKeys={}}
-function newMatch(){map=cfg.map===3?Math.floor(Math.random()*3):cfg.map;score=[0,0,0,0];players=[];round=0;lastMirror=-1;newRound()}
+function newRound(){let old=players;resetMap();round++;spawnOrder=shuffled([0,1,2,3]);clock=5;phase="prep";cap={};aiInputs={};lastMirror=lastMirror<0?Math.floor(Math.random()*weapons.length):(lastMirror+1+Math.floor(Math.random()*(weapons.length-1)))%weapons.length;players=Array.from({length:cfg.mode?4:2},(_,i)=>fighter(i,cfg.mirror?lastMirror:i<slots?(old[i]?.w??0):randomBotWeapon(i)));held={};remoteKeys={}}
+function randomBotWeapon(i){const pool=(round+i-slots+botPhase)%2?[3,4,5,6]:[0,1,2,7];return pool[Math.floor(Math.random()*pool.length)]}
+function newMatch(){teams=cfg.online?shuffled([0,0,1,1]):[0,1,0,1];botPhase=Math.floor(Math.random()*2);map=cfg.map===4?Math.floor(Math.random()*4):cfg.map;score=[0,0,0,0];players=[];round=0;lastMirror=-1;newRound()}
 function win(team){if(team!=null)score[team]++;message=team==null?"本回合平局":(cfg.mode===2?["橙队","蓝队"][team]:"P"+(team+1))+" 赢得回合";phase=score[team]>=cfg.goal?"done":"result";clock=2.2}
 function position(p){p.y=p.feet-(p.slide?6:16)}
 function move(p,distance){
@@ -317,7 +400,8 @@ function move(p,distance){
 }
 function device(p,type){return features[map].find(f=>f.type===type&&p.x>=f.x&&p.x<=f.x+f.w&&p.feet>=floorY-.1)}
 function damageBox(box,d){box.hp-=d;if(box.hp<=0)walls=walls.filter(item=>item!==box)}
-function hit(p,d,dx,dy,owner){let origin={...p,i:owner,dx,dy};if(p.guard>0&&p.dx*dx+p.dy*dy<-.25){fx("block",origin,15);p.guard=0;p.shield=.08;return}if(p.shield>0)return;p.hp=Math.max(0,p.hp-d);p.flash=.14;p.hx=dx;p.hy=dy;fx("hit",origin,14,.23)}
+function endGuard(p){p.guard=0;p.guardHP=0;p.skill=6}
+function hit(p,d,dx,dy,owner){let origin={...p,i:owner,dx,dy};if(p.guard>0&&p.dx*dx+p.dy*dy<-.25){fx("block",origin,15);p.guardHP-=d;if(p.guardHP<=0)endGuard(p);return}if(p.shield>0)return;p.hp=Math.max(0,p.hp-d);p.flash=.14;p.hx=dx;p.hy=dy;fx("hit",origin,14,.23)}
 function deployShield(p){
  const x=Math.max(0,Math.min(worldWidth-8,p.x+p.dx*22-4));
  if(players.some(q=>q.hp&&q.x+6>x&&q.x-6<x+8)||walls.some(b=>x<b.x+b.w&&x+8>b.x))return false;
@@ -350,7 +434,7 @@ function arc(p,range,damage,wide,push=0,type="swing"){
  fx(type,p,range,.18)
 }
 function shoot(p,angle,damage,range){shots.push({id:++serial,owner:p.i,x:p.x,y:p.y,dx:Math.cos(angle),dy:Math.sin(angle),team:p.team,damage,range})}
-function attack(p,special=false){let w=p.w;if(p.cd||p.reload)return;if(w<3){arc(p,[30,49,37][w],[29,34,44][w],[.1,.78,-.1][w]);p.cd=[.3,.52,.7][w]}else{if(!p.ammo)return;p.ammo--;if(!p.ammo)p.emptyLatch=true;p.recoil=.09;fx("muzzle",p,12,.09);if(w===6){
+function attack(p,special=false){let w=p.w;if(p.cd||p.reload)return;if(w===7){arc(p,37,41,.05,6);p.cd=.72}else if(w<3){arc(p,[30,49,37][w],[29,34,44][w],[.1,.78,-.1][w]);p.cd=[.3,.52,.7][w]}else{if(!p.ammo)return;p.ammo--;if(!p.ammo)p.emptyLatch=true;p.recoil=.09;fx("muzzle",p,12,.09);if(w===6){
  const ray=traceRifle(p);if(ray.target)hit(ray.target,70,p.dx,0,p.i);else if(ray.prop)damageBox(ray.prop,70);
  fx("tracer",p,ray.distance,.115);p.cd=1.2;beep(62,.08);return
 }let a=Math.atan2(p.dy,p.dx);for(let j=0;j<(w===4?6:1);j++)shoot(p,a+(w===4?(j-2.5)*.095:w===5&&!special?(Math.random()-.5)*.25:0),[0,0,0,21,10,10][w],special&&w===3?550:[0,0,0,320,140,300][w]);p.cd=[0,0,0,.32,.78,.105][w]}beep(w<3?135:80,.026)}
@@ -365,19 +449,21 @@ function bot(p,dt){
  const danger=shots.some(s=>s.team!==p.team&&s.dx*(p.x-s.x)>0&&Math.abs(p.x-s.x)<75);
  let mx=dir;
  if(clock<=0)mx=Math.abs(center-p.x)>12?Math.sign(center-p.x):0;
- else if(!obstacle&&gap<(p.w<3?20:130)&&p.dx===dir)mx=0;
- const keys={mx,fire:gap<(p.w===6?worldWidth:p.w<3?48:315)||obstacle,r:p.w>=3&&!p.ammo,
- jump:obstacle||!!device(p,"pad")||(danger&&Math.random()<.18+cfg.level*.2),
- shift:gap>65&&Math.random()<.12,e:Math.random()<.16&&gap<(p.w<3||p.w===4?42:180)};
+ else if(!obstacle&&gap<(!isGun(p.w)?20:130)&&p.dx===dir)mx=0;
+ const keys={mx,fire:gap<(p.w===6?worldWidth:!isGun(p.w)?48:315)||obstacle,r:isGun(p.w)&&!p.ammo,
+ drop:map===3&&p.feet<(clock<=0?flagHeight():target.feet)-15,jump:map===3&&p.feet>(clock<=0?flagHeight():target.feet)+15&&(!p.jump||p.vy>-30)&&!p.old.jump||obstacle||!!device(p,"pad")||(danger&&Math.random()<.18+cfg.level*.2),
+ shift:gap>65&&Math.random()<.12,e:Math.random()<.16&&gap<(!isGun(p.w)||p.w===4?42:180)};
  aiInputs[p.i]={keys,next:[.36,.25,.16,.09][cfg.level]};return keys
 }
-function controls(h){return {mx:+!!h.KeyD-+!!h.KeyA,fire:!!h.KeyJ,e:h.KeyE,shift:h.ShiftLeft||h.ShiftRight,jump:h.Space,r:h.KeyR}}
-function tick(p,k,dt){if(!p.hp)return;let old=p.old;for(let key of ["slide","swing","recoil","cd","skill","guard","brace","flash","shield","wind","reload"]) {let v=p[key]||0;p[key]=Math.max(0,v-dt);if(v&&!p[key]){if(key==="reload")p.ammo=capacity[p.w];if(key==="wind"){arc(p,48,40,-2,16)}}}
+function controls(h){return {mx:+!!h.KeyD-+!!h.KeyA,fire:!!h.KeyJ,e:h.KeyE,shift:h.ShiftLeft||h.ShiftRight,jump:h.Space,drop:h.KeyS,r:h.KeyR}}
+function tick(p,k,dt){if(!p.hp)return;let old=p.old;for(let key of ["slide","swing","recoil","cd","skill","guard","brace","flash","shield","wind","reload"]) {let v=p[key]||0;p[key]=Math.max(0,v-dt);if(v&&!p[key]){if(key==="guard")endGuard(p);if(key==="reload")p.ammo=capacity[p.w];if(key==="wind"){arc(p,48,40,-2,16)}}}
 const mx=k.mx||0;
 if(mx&&!p.brace&&!p.burst)p.dx=Math.sign(mx);
 if(k.shift&&!old.shift&&!p.jump&&!p.slide){p.slide=.26;p.sx=p.dx}
 p.jumpBuffer=(k.jump&&!old.jump) ? .10 : Math.max(0,(p.jumpBuffer||0)-dt);
-if(p.jumpBuffer>0&&!p.slide&&!p.jump){
+if(k.drop&&!old.drop&&platforms.some(f=>Math.abs(p.feet-f.y)<1)){p.feet+=2;p.jump=1;p.vy=40}
+if(p.jumpBuffer>0&&!p.slide&&(!p.jump||((cfg.doubleJump||map===3)&&!p.usedAirJump))){
+ if(p.jump)p.usedAirJump=true;
  p.jumpBuffer=0;
  const pad=device(p,"pad");
  p.vy=pad?-310:-236;
@@ -390,20 +476,21 @@ else if(p.slide)move(p,p.sx*215*dt);
 else if(!p.brace)move(p,mx*dt*(p.charge?38:115));
 const belt=device(p,"belt");if(!p.jump&&belt)move(p,belt.dx*52*dt);
 let surface=floorY;
+for(const f of platforms)if(p.x>=f.x&&p.x<=f.x+f.w&&p.feet<=f.y+.01)surface=Math.min(surface,f.y);
 for(const box of walls)if(p.x+5>box.x&&p.x-5<box.x+box.w&&p.feet<=box.y+.01)surface=Math.min(surface,box.y);
 const nextFeet=p.feet+p.vy*dt+330*dt*dt;p.vy+=660*dt;
-if(nextFeet>=surface&&p.vy>=0){if(p.jump)fx("dust",{...p,y:surface});p.feet=surface;p.vy=0;p.jump=0;p.launchSpeed=0}
+if(nextFeet>=surface&&p.vy>=0){if(p.jump)fx("dust",{...p,y:surface});p.feet=surface;p.vy=0;p.jump=0;p.usedAirJump=false;p.launchSpeed=0}
 else {p.feet=nextFeet;p.jump=1}
 position(p);
 p.speed=Math.abs(p.x-startX)/dt;p.stride=(p.stride||0)+Math.abs(p.x-startX)*.16;
 if(!k.fire)p.emptyLatch=false;
 p.fireBuffer=k.fire&&!old.fire ? .10 : Math.max(0,(p.fireBuffer||0)-dt);
-if(k.r&&p.w>=3&&!p.reload&&p.ammo<capacity[p.w])p.reload=p.w===6?2:1.25;
-if(k.e&&!old.e&&!p.skill&&!p.reload){p.skill=2.1;switch(p.w){case 0:p.guard=.48;break;case 1:p.brace=1;break;case 2:p.wind=.32;break;case 3:p.charge=1;break;case 4:arc(p,31,9,-.1,26,"stock");break;case 5:if(p.ammo>=5)p.burst=5;break;case 6:p.skill=deployShield(p)?8:0;break}}
+if(k.r&&isGun(p.w)&&!p.reload&&p.ammo<capacity[p.w])p.reload=p.w===6?2:1.25;
+if(k.e&&!old.e&&!p.guard&&!p.skill&&!p.reload){p.skill=2.1;switch(p.w){case 0:p.guard=5;p.guardHP=50;p.skill=0;break;case 1:p.brace=1;break;case 2:p.wind=.32;break;case 3:p.charge=1;break;case 4:arc(p,31,9,-.1,26,"stock");break;case 5:if(p.ammo>=5)p.burst=5;break;case 7:if(!p.jump){for(const dx of [-1,1])shots.push({id:++serial,wave:true,owner:p.i,team:p.team,x:p.x,y:p.feet-3,dx,dy:0,range:190,damage:32});p.skill=4}else p.skill=0;break;case 6:p.skill=deployShield(p)?8:0;break}}
 if(p.charge&&!k.e){p.charge=0;attack(p,true)}if(p.burst&&!p.cd){attack(p,true);p.burst--}if(p.brace){if(!k.e)p.brace=0;else if(players.some(q=>q.hp&&q.team!==p.team&&Math.hypot(q.x-p.x,q.y-p.y)<44&&((q.x-p.x)*p.dx+(q.y-p.y)*p.dy)>22)){arc(p,47,33,.55,18);p.brace=0}}
-if((k.fire||p.fireBuffer>0)&&!k.e&&!p.wind&&!p.burst&&!p.brace&&!p.cd&&!p.reload){p.fireBuffer=0;if(p.w>=3&&!p.ammo){if(!p.emptyLatch&&!p.cd&&!p.reload){arc(p,22,8,.2,5,"stock");p.cd=.45}}else{attack(p);if(p.w>=3&&!p.ammo)p.emptyLatch=true}}p.old={...k}}
+if((k.fire||p.fireBuffer>0)&&!k.e&&!p.wind&&!p.burst&&!p.brace&&!p.cd&&!p.reload){p.fireBuffer=0;if(p.guard)endGuard(p);if(isGun(p.w)&&!p.ammo){if(!p.emptyLatch&&!p.cd&&!p.reload){arc(p,22,8,.2,5,"stock");p.cd=.45}}else{attack(p);if(isGun(p.w)&&!p.ammo)p.emptyLatch=true}}p.old={...k}}
 function step(dt){if(phase==="prep"){clock-=dt;if(clock<=0||players.slice(0,slots).every(p=>p.ready)){phase="fight";clock=50;held={};remoteKeys={}}return}if(phase==="result"){clock-=dt;if(clock<=0)newRound();return}if(phase!=="fight")return;clock-=dt;walls=walls.filter(b=>b.type!=="shield"||(b.ttl-=dt)>0);players.forEach((p,i)=>tick(p,i<slots?controls(i===0?held:remoteKeys[i]||{}):bot(p,dt),dt));
-shots=shots.filter(s=>{for(let j=0;j<3;j++){let d=dt*320/3;s.x+=s.dx*d;s.y+=s.dy*d;s.range-=d;if(s.range<=0)return false;if(s.x<0||s.x>worldWidth||s.y>=floorY)return false;let box=walls.find(b=>inside(s.x,s.y,b));if(box){damageBox(box,s.damage);fx("wall",{...s,i:s.owner},8,.14);return false};let q=players.find(p=>p.team!==s.team&&p.hp&&Math.abs(p.x-s.x)<7&&s.y>=p.feet-(p.slide?10:28)&&s.y<=p.feet);if(q){hit(q,s.damage,s.dx,s.dy,s.owner);return false}}return true});effects=effects.filter(e=>(e.t-=dt)>0);let teams=[...new Set(players.filter(p=>p.hp).map(p=>p.team))];if(teams.length<=1){win(teams[0]);return}if(clock<=0){let on=[...new Set(players.filter(p=>p.hp&&Math.abs(p.x-center)<30&&p.feet===floorY).map(p=>p.team))];if(on.length===1){let team=on[0];cap[team]=(cap[team]||0)+dt;if(cap[team]>=5)win(team)}}}
+shots=shots.filter(s=>{for(let j=0;j<3;j++){if(s.wave&&s.y<floorY-4&&!platforms.some(f=>Math.abs(s.y+3-f.y)<1&&s.x>=f.x&&s.x<=f.x+f.w)&&!walls.some(b=>Math.abs(s.y+3-b.y)<1&&s.x>=b.x&&s.x<=b.x+b.w))return false;let d=dt*320/3;s.x+=s.dx*d;s.y+=s.dy*d;s.range-=d;if(s.range<=0)return false;if(s.x<0||s.x>worldWidth||s.y>=floorY)return false;let box=walls.find(b=>inside(s.x,s.y,b));if(box){damageBox(box,s.damage);fx("wall",{...s,i:s.owner},8,.14);return false};let q=players.find(p=>p.team!==s.team&&p.hp&&Math.abs(p.x-s.x)<7&&s.y>=p.feet-(p.slide?10:28)&&s.y<=p.feet);if(q){hit(q,s.damage,s.dx,s.dy,s.owner);return false}}return true});effects=effects.filter(e=>(e.t-=dt)>0);let teams=[...new Set(players.filter(p=>p.hp).map(p=>p.team))];if(teams.length<=1){win(teams[0]);return}if(clock<=0){let on=[...new Set(players.filter(p=>p.hp&&Math.abs(p.x-center)<30&&Math.abs(p.feet-flagHeight())<1).map(p=>p.team))];if(on.length===1){let team=on[0];cap[team]=(cap[team]||0)+dt;if(cap[team]>=5)win(team)}}}
 resetMap();
 </script><script>"use strict";
 const $=s=>document.querySelector(s),arena=$("#arena"),ctx=arena.getContext("2d"),dialog=$("#dlg"),keys=$("#keyrow");
@@ -411,27 +498,82 @@ let sound=true,ac,peer,links=[],guest=false,hostLink,room="",netMsg="",netReady=
 function beep(f,t){if(!sound||!ac)return;let o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=.017;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}
 function startAudio(){try{ac??=new AudioContext();ac.resume().catch(()=>{})}catch{}}
 $("#sound").onclick=()=>{startAudio();sound=!sound;$("#sound").textContent="♪ 音效 "+(sound?"开":"关");beep(300,.05)};
-keys.innerHTML=[["A / D","左右移动 / 转身"],["J","攻击 / 空弹枪托"],["Shift","滑铲"],["Space","跳跃"],["E","武器动作"],["R","换弹"],["Q","备战换武器"]].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join("");
+keys.innerHTML=[["A / D","左右移动 / 转身"],["J","攻击 / 空弹枪托"],["Shift","滑铲"],["Space","跳跃"],["S","下楼"],["E","武器动作"],["R","换弹"],["Q","备战换武器"]].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join("");
 function buttons(arr,val,field,cls){return '<div class="'+cls+'">'+arr.map((v,i)=>'<button data-field="'+field+'" data-v="'+i+'" aria-pressed="'+(val===i)+'" class="'+(val===i?'active':'')+'">'+v+'</button>').join("")+'</div>'}
 function mapPicker(){return '<label class="label">竞技场<select id="mapChoice">'+[...mapNames,'随机地图'].map((n,i)=>'<option '+(cfg.map===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
-function updateMapTag(){$(".maptag").innerHTML='MAP 0'+(map+1)+' <b>'+mapNames[map]+'</b>'+(['',' · 跳板上按空格',' · 传送带上跳起可脱离'][map])}
-function setup(){let live=phase!=="idle";$("#settings").innerHTML='<fieldset '+(live?'disabled':'')+' style="margin:0;padding:0;border:0">'+buttons(["对战 AI","好友联机"],+cfg.online,"online","tabs")+'<label class="label">对战模式</label>'+buttons(["1 v 1","四人混战","2 v 2"],cfg.mode,"mode","modes")+'<div class="pair"><label class="label">AI 难度<select id="lvl">'+["普通","难","高难","地狱"].map((x,i)=>'<option '+(i===cfg.level?'selected':'')+'>'+x+'</option>').join("")+'</select></label><label class="label">胜利条件<select id="goal"><option>先赢 3 回合</option><option '+(cfg.goal===5?'selected':'')+'>先赢 5 回合</option></select></label></div><label class="check"><input type="checkbox" id="mirror" '+(cfg.mirror?'checked':'')+'> 镜像武器局</label>'+(cfg.online?'<label class="check"><input type="checkbox" id="fill" '+(cfg.fill?'checked':'')+'> 空位补 AI</label>':'')+(cfg.online&&cfg.mode===2?'<label class="check"><input type="checkbox" id="allied" '+(cfg.allied?'checked':'')+'> P1 与 P2 同队</label>':'')+mapPicker()+'</fieldset><button class="launch" id="launch">'+(live?'返回大厅':cfg.online?'进入联机大厅':'▶　开始对战')+'<span>ENTER</span></button>';
-$("#settings").querySelectorAll("[data-field]").forEach(b=>b.onclick=()=>{cfg[b.dataset.field]=b.dataset.field==="online"?!!+b.dataset.v:+b.dataset.v;setup();$('#settings [data-field="'+b.dataset.field+'"][data-v="'+b.dataset.v+'"]').focus()});$("#mapChoice").onchange=e=>{cfg.map=e.target.selectedIndex;map=cfg.map===3?0:cfg.map;resetMap();updateMapTag()};updateMapTag();$("#lvl").onchange=e=>cfg.level=e.target.selectedIndex;$("#goal").onchange=e=>cfg.goal=e.target.selectedIndex?5:3;$("#mirror").onchange=e=>cfg.mirror=e.target.checked;if($("#fill"))$("#fill").onchange=e=>cfg.fill=e.target.checked;if($("#allied"))$("#allied").onchange=e=>cfg.allied=e.target.checked;$("#launch").onclick=launch}
+function updateMapTag(){$(".maptag").innerHTML='MAP 0'+(map+1)+' <b>'+mapNames[map]+'</b>'+(['',' · 跳板上按空格',' · 传送带上跳起可脱离',' · 空格二段跳 / S 下楼'][map])}
+function setup(){if(phase==="idle")resetMap();let live=phase!=="idle";$("#settings").innerHTML='<fieldset '+(live?'disabled':'')+' style="margin:0;padding:0;border:0">'+buttons(["对战 AI","好友联机"],+cfg.online,"online","tabs")+'<label class="label">对战模式</label>'+buttons(["1 v 1","四人混战","2 v 2"],cfg.mode,"mode","modes")+'<div class="pair"><label class="label">AI 难度<select id="lvl">'+["普通","难","高难","地狱"].map((x,i)=>'<option '+(i===cfg.level?'selected':'')+'>'+x+'</option>').join("")+'</select></label><label class="label">胜利条件<select id="goal"><option>先赢 3 回合</option><option '+(cfg.goal===5?'selected':'')+'>先赢 5 回合</option></select></label></div><label class="check"><input type="checkbox" id="mirror" '+(cfg.mirror?'checked':'')+'> 镜像武器局</label>'+(cfg.online?'<label class="check"><input type="checkbox" id="fill" '+(cfg.fill?'checked':'')+'> 空位补 AI</label>':'')+mapPicker()+'<label class="check"><input id="jump2" type="checkbox" '+(cfg.map===3?'checked disabled':cfg.doubleJump?'checked':'')+'> 二段跳'+(cfg.map===3?'（车间固定开启）':'')+'</label>'+([3,4].includes(cfg.map)?'<label class="check"><input id="moving" type="checkbox" '+(cfg.movingFlag?'checked':'')+'> 车间移动争点</label>':'')+'</fieldset><button class="launch" id="launch">'+(live?'返回大厅':cfg.online?'进入联机大厅':'▶　开始对战')+'<span>ENTER</span></button>';
+$("#settings").querySelectorAll("[data-field]").forEach(b=>b.onclick=()=>{cfg[b.dataset.field]=b.dataset.field==="online"?!!+b.dataset.v:+b.dataset.v;setup();$('#settings [data-field="'+b.dataset.field+'"][data-v="'+b.dataset.v+'"]').focus()});$("#mapChoice").onchange=e=>{cfg.map=e.target.selectedIndex;map=cfg.map===4?0:cfg.map;resetMap();setup()};updateMapTag();$("#lvl").onchange=e=>cfg.level=e.target.selectedIndex;$("#goal").onchange=e=>cfg.goal=e.target.selectedIndex?5:3;$("#mirror").onchange=e=>cfg.mirror=e.target.checked;if($("#fill"))$("#fill").onchange=e=>cfg.fill=e.target.checked;$("#jump2").onchange=e=>cfg.doubleJump=e.target.checked;if($("#moving"))$("#moving").onchange=e=>cfg.movingFlag=e.target.checked;$("#launch").onclick=launch}
 function launch(){startAudio();if(phase!=="idle"){modal('<h2>退出当前对局？</h2><button id="leave">退出对局</button>');$("#leave").onclick=()=>{disconnect();dialog.close();resetLobby()};return}if(cfg.online){openNet();return}slots=1;localId=0;newMatch();setup();document.activeElement.blur()}
 function modal(html){held={};if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:{}});$("#dialogBody").innerHTML=html;if(!dialog.open)dialog.showModal()}
-function resetLobby(){map=cfg.map===3?0:cfg.map;phase="idle";players=[];resetMap();lastDuel="";setup()}
-function disconnect(){netEpoch++;let p=peer;peer=null;p?.destroy();links=[];room="";guest=false;netReady=false;localId=0;lobbyCount=1;hostLink=null}
+function resetLobby(){map=cfg.map===4?0:cfg.map;phase="idle";players=[];resetMap();lastDuel="";setup()}
+let joinTimer,lastCode="",retryJoin=false;
+function disconnect(){clearTimeout(joinTimer);netEpoch++;retryJoin=false;let p=peer;peer=null;p?.destroy();links=[];room="";guest=false;netReady=false;localId=0;lobbyCount=1;hostLink=null}
 $("#closeDlg").onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(phase==="idle")disconnect()});
-function openNet(){modal('<h2>好友联机</h2><p>由房主选择赛制，好友输入六位房间码加入。</p><button id="create">创建房间</button><input id="code" type="text" maxlength="6" placeholder="六位房间码" aria-label="房间码"><button id="join">加入</button>');$("#create").onclick=()=>connectRoom(false);$("#join").onclick=()=>{let v=$("#code").value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(v))connectRoom(true,v);else $("#code").focus()};$("#code").onkeydown=e=>{if(e.key==="Enter")$("#join").click()}}
-function roomScreen(){modal('<h2>'+(room?'房间 '+room:'连接房间')+'</h2><p id="networkStatus"></p>'+(!guest&&netReady?'<button id="roomStart">开始对战</button>':'')+'<button id="retry">重新选择房间</button>');$("#networkStatus").textContent=netMsg||('已加入 '+lobbyCount+' / '+(cfg.mode?4:2)+' 人');$("#retry").onclick=()=>{disconnect();openNet()};if($("#roomStart"))$("#roomStart").onclick=()=>{slots=links.length+1;if(!cfg.fill&&slots<(cfg.mode?4:2)){netMsg="等待其他玩家加入，当前未启用 AI 补位。";roomScreen();return}newMatch();dialog.close();setup();sync()}}
-function connectRoom(join,code){disconnect();let epoch=netEpoch;guest=join;room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");netMsg="正在连接联机服务…";roomScreen();let id="ironyard-hd-v3-"+room;peer=new Peer(join?undefined:id);let fail=s=>{if(epoch!==netEpoch)return;netMsg=s;if(phase!=="idle")resetLobby();roomScreen()};peer.on("error",e=>fail("连接失败 · "+e.type+"。可重新创建或加入房间。"));peer.on("open",()=>{if(epoch!==netEpoch)return;if(!join){netReady=true;netMsg="";roomScreen();return}let c=hostLink=peer.connect(id,{reliable:true});c.on("open",()=>{netMsg="等待房主开始…";roomScreen()});c.on("data",d=>{if(d.type==="seat"){localId=d.id;Object.assign(cfg,d.cfg);netMsg="P"+(localId+1)+" 已就位 · 等待房主开始";roomScreen()}else if(d.type==="full"){fail("房间已满或已开局")}else if(d.type==="state"){let first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){heard=0;if(dialog.open)dialog.close();setup()}}});c.on("close",()=>fail("房主已断开连接。"))});peer.on("connection",c=>{c.on("open",()=>{if(phase!=="idle"||links.length>=(cfg.mode?3:1)){c.send({type:"full"});setTimeout(()=>c.close(),300);return}links.push(c);refreshSeats()});c.on("data",d=>{let i=links.indexOf(c)+1;if(i<=0)return;if(d.type==="keys")remoteKeys[i]=d.keys;if(d.type==="pick")pick(i,d.dir,d.ready)});c.on("close",()=>{if(epoch!==netEpoch)return;let i=links.indexOf(c);if(i<0)return;if(phase==="idle"){links.splice(i,1);refreshSeats()}else{disconnect();resetLobby();modal('<h2>玩家已离开，对局结束</h2>')}})})}
-function refreshSeats(){lobbyCount=links.length+1;links.forEach((c,i)=>c.send({type:"seat",id:i+1,cfg}));netMsg="";roomScreen()}
-function sync(){let d={type:"state",map,players,walls,shots,effects,score,phase,clock,round,cap,message};links.forEach(c=>{if(c.open)c.send(d)})}
+function openNet(){modal('<h2>好友联机</h2><p>由房主选择赛制，好友输入六位房间码加入。</p><button id="create">创建房间</button><input id="code" type="text" maxlength="6" placeholder="六位房间码" aria-label="房间码"><button id="join">加入</button>');$("#code").value=lastCode;$("#create").onclick=()=>connectRoom(false);$("#join").onclick=()=>{let v=$("#code").value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(v))connectRoom(true,v);else $("#code").focus()};$("#code").onkeydown=e=>{if(e.key==="Enter")$("#join").click()}}
+function roomScreen(){modal('<h2>'+(room&&(guest||netReady)?'房间 '+room:'连接房间')+'</h2><p id="networkStatus"></p>'+(!guest&&netReady?'<button id="roomStart">开始对战</button>':'')+(retryJoin?'<button id="sameRoom">重试加入</button>':'')+'<button id="retry">重新选择房间</button>');if($("#sameRoom"))$("#sameRoom").onclick=()=>connectRoom(true,lastCode);$("#networkStatus").textContent=netMsg||('已加入 '+lobbyCount+' / '+(cfg.mode?4:2)+' 人');$("#retry").onclick=()=>{disconnect();openNet()};if($("#roomStart"))$("#roomStart").onclick=()=>{slots=links.length+1;if(!cfg.fill&&slots<(cfg.mode?4:2)){netMsg="等待其他玩家加入，当前未启用 AI 补位。";roomScreen();return}newMatch();dialog.close();setup();sync()}}
+function connectRoom(join,code){
+ disconnect();const epoch=netEpoch;guest=join;if(join)lastCode=code;
+ room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
+ const id="ironyard-workshop-v4-"+room;
+ const active=()=>epoch===netEpoch;
+ function status(msg){netMsg=msg;roomScreen()}
+ function fail(msg){if(!active())return;disconnect();guest=join;room=join?code:"";retryJoin=join;if(phase!=="idle")resetLobby();status(msg)}
+ function deadline(msg,ms){clearTimeout(joinTimer);joinTimer=setTimeout(()=>fail(msg),ms)}
+ status("正在连接联机服务…");deadline("联机服务连接超时。请检查网络，再试一次。",14000);
+ try{peer=new Peer(join?"yard-player-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""):id)}catch{fail("浏览器无法初始化联机服务。");return}
+ peer.on("error",e=>fail(({"peer-unavailable":"找不到房间。请核对六位码，并确认房主仍在大厅。","unavailable-id":"房间码被占用，请重新创建。","network":"与联机服务的连接中断。","socket-error":"联机服务连接失败。","webrtc":"双方网络未能建立点对点连接。"}[e.type])||"联机连接失败 · "+e.type));
+ peer.on("connection",c=>{
+  if(!active()||join){c.close();return}
+  const handshake=setTimeout(()=>{if(!links.includes(c))c.close()},12000);
+  c.on("data",d=>{
+   if(!active())return;
+   if(d.type==="hello"){
+    clearTimeout(handshake);
+    if(links.includes(c)){if(phase==="idle")refreshSeats();return}
+    const reason=phase!=="idle"?"比赛已开始":links.length>=(cfg.mode?3:1)?"房间已满":"";
+    if(reason){c.send({type:"reject",reason});setTimeout(()=>c.close(),400);return}
+    links.push(c);refreshSeats();return
+   }
+   const i=links.indexOf(c)+1;if(i<1)return;
+   if(d.type==="keys")remoteKeys[i]=d.keys;if(d.type==="pick")pick(i,d.dir,d.ready)
+  });
+  c.on("close",()=>{clearTimeout(handshake);if(!active())return;const i=links.indexOf(c);if(i<0)return;
+   if(phase==="idle"){links.splice(i,1);refreshSeats()}else fail("玩家离开，对局结束。")})
+ });
+ peer.on("open",()=>{
+  if(!active())return;clearTimeout(joinTimer);
+  if(!join){netReady=true;status("");return}
+  status("正在查找房主并建立直连…");deadline("未能连上房主。请确认双方打开最新版游戏；可用原房间码重试。",18000);
+  const c=hostLink=peer.connect(id,{reliable:true});
+  const rtc=c.peerConnection;
+  function inspectRoute(){
+   if(!active()||c.open||!rtc)return;
+   if(rtc.iceConnectionState==="failed"){fail("已找到房主，但网络未能建立直连。可重试或更换网络。");return}
+   if(rtc.remoteDescription&&netMsg.startsWith("正在查找")){
+    status("已找到房主，正在建立点对点通道…");
+    deadline("已找到房主，但双方网络未打通点对点通道。可用原码重试或更换网络。",16000)
+   }
+  }
+  rtc?.addEventListener("signalingstatechange",inspectRoute);rtc?.addEventListener("iceconnectionstatechange",inspectRoute);
+  c.on("open",()=>{if(!active())return;status("已连接房主，正在确认席位…");deadline("房主未确认席位，请重试。",8000);c.send({type:"hello"})});
+  c.on("error",()=>fail("点对点连接失败，请重试或更换网络。"));
+  c.on("close",()=>fail("与房主的连接已断开。"));
+  c.on("data",d=>{
+   if(!active())return;
+   if(d.type==="reject"){fail(d.reason);return}
+   if(d.type==="seat"){clearTimeout(joinTimer);localId=d.id;slots=d.count;Object.assign(cfg,d.cfg);status("P"+(localId+1)+" 已就位 · 等待房主开始");return}
+   if(d.type==="state"){const first=phase==="idle";capture();netStamp=performance.now();({map,players,walls,shots,effects,score,phase,clock,round,cap,message}=d);if(first){geometry();heard=0;if(dialog.open)dialog.close();setup()}}
+  })
+ })
+}
+function refreshSeats(){lobbyCount=links.length+1;links.forEach((c,i)=>c.send({type:"seat",id:i+1,count:lobbyCount,cfg}));netMsg="";roomScreen()}
+function sync(){let d={type:"state",map,players,walls,shots,effects,score,phase,clock,round,cap,message};links.forEach(c=>{if(c.open&&!(c.dataChannel?.bufferedAmount>24000))c.send(d)})}
 function pick(i,dir,ready){if(phase!=="prep"||!players[i]||players[i].ready)return;if(ready)players[i].ready=true;else if(!cfg.mirror)equip(players[i],players[i].w+dir)}
 function keyboard(e,down){if(dialog.open)return;let k=e.code;if(phase==="idle"){if(down&&k==="Enter"&&(document.activeElement===document.body||document.activeElement===document.documentElement)){e.preventDefault();launch()}return}if(!["Tab","F5","F12"].includes(k))e.preventDefault();if(down&&k==="Escape"){launch();return}if(phase==="fight"&&!players[localId]?.hp&&["ArrowLeft","ArrowRight"].includes(k)&&down&&!e.repeat){
  let alive=players.filter(p=>p.hp),i=alive.findIndex(p=>p.i===spectator);
  if(alive.length)spectator=alive[(i+(k==="ArrowLeft"?-1:1)+alive.length)%alive.length].i;return}
-if(phase==="done"&&down&&k==="Enter"){disconnect();resetLobby();return}if(phase==="prep"&&down&&!e.repeat&&["ArrowLeft","ArrowRight","KeyQ","Enter"].includes(k)){let dir=k==="ArrowLeft"?-1:1,ready=k==="Enter";if(guest)hostLink?.send({type:"pick",dir,ready});else pick(localId,dir,ready);return}held[k]=down;if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:held})}
+if(phase==="done"&&down&&k==="Enter"){disconnect();resetLobby();return}if(phase==="prep"&&down&&!e.repeat&&["ArrowLeft","ArrowRight","KeyQ","Enter"].includes(k)){let dir=k==="ArrowLeft"?-1:1,ready=k==="Enter";if(guest)hostLink?.send({type:"pick",dir,ready});else pick(localId,dir,ready);return}if(!!held[k]===down)return;held[k]=down;if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:held})}
 onkeydown=e=>keyboard(e,true);onkeyup=e=>keyboard(e,false);onblur=()=>{held={};if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:{}})};
 function duel(){let arr=phase==="idle"?[fighter(0,0),fighter(1,3)]:players;let key=arr.map(p=>[p.i,p.w,phase==="idle"?0:score[p.team],p.hp<=0]).join("/") + phase+cfg.mode;if(key===lastDuel)return;lastDuel=key;$("#duel").innerHTML=arr.map((p,i)=>(i===1&&arr.length===2?'<b class="vs">VS</b>':'')+'<div class="unit"><canvas id="p'+i+'" width="64" height="64"></canvas><span><small>'+(i===localId?'PLAYER':i<slots?'PLAYER':'CPU')+' 0'+(i+1)+'</small>'+(phase==="idle"?(i?'训练对手':'本机玩家'):weapons[p.w]+' · '+score[p.team]+' 胜'+(cfg.mode===2?' · '+['橙队','蓝队'][p.team]:''))+'</span></div>').join("");arr.forEach((p,i)=>portrait($("#p"+i).getContext("2d"),i))}
 let previous=[],oldShots=new Map(),lastRound=0,netStamp=0;
@@ -442,21 +584,23 @@ function blend(p,old,f){
  if(p.feet!==undefined){sample.feet=old.feet+(p.feet-old.feet)*f;sample.stride=old.stride+((p.stride||0)-old.stride)*f}
  return sample
 }
-let heard=0;
+let lastOverlay="";let heard=0;
 arena.width=1280;arena.height=720;ctx.setTransform(2,0,0,2,0,0);
 let scenery=document.createElement("canvas"),sceneryKey="";
 const zoom=1.23,viewWidth=640/zoom;
 let cameraX=0,cameraTime=0,cameraRound=-1,spectator=0;
 scenery.width=worldWidth*2;scenery.height=720;
 function drawScenery(t){
- if(sceneryKey!==map){
+ if(sceneryKey!==map+":"+worldWidth){
   const c=scenery.getContext("2d");c.setTransform(2,0,0,2,0,0);
-  paintArena(c,[],t,map);sceneryKey=map
+  paintArena(c,[],t,map);
+  for(const f of platforms){let k=1280/worldWidth;c.fillStyle="#473d32";c.fillRect(f.x*k,f.y,f.w*k,7);c.fillStyle="#e0a35d";c.fillRect(f.x*k,f.y,f.w*k,2)}
+  sceneryKey=map+":"+worldWidth
  }
- ctx.imageSmoothingEnabled=true;ctx.drawImage(scenery,0,0,worldWidth,360)
+ ctx.imageSmoothingEnabled=true;ctx.drawImage(scenery,cameraX/worldWidth*scenery.width,0,viewWidth/worldWidth*scenery.width,scenery.height,cameraX,0,viewWidth,360)
 }
 function draw(t,f){
- let idle=phase==="idle",arr=idle?[{...fighter(0,6),x:512},{...fighter(1,3),x:764}]:players.map((p,i)=>blend(p,previous[i],f));
+ let idle=phase==="idle",arr=idle?[{...fighter(0,6),x:center-128},{...fighter(1,3),x:center+124}]:players.map((p,i)=>blend(p,previous[i],f));
  let focus=arr[localId];if(!focus?.hp){focus=arr.find(p=>p.hp&&p.i===spectator)||arr.find(p=>p.hp);if(focus)spectator=focus.i}
  let aim=idle?center:(focus?.x??center)+(focus?.dx||0)*48;
  let dest=Math.max(0,Math.min(worldWidth-viewWidth,aim-viewWidth/2));
@@ -471,7 +615,7 @@ function draw(t,f){
   if(ray.target||ray.prop){ctx.fillStyle="#ff6457";ctx.beginPath();ctx.arc(ray.x,p.y,1.7,0,Math.PI*2);ctx.fill()}
  }
  ctx.lineWidth=1;
-if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,246,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,232)}for(let p of arr){if(!p.hp)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
+if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,flagHeight()-4,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,flagHeight()-18);if(map===3&&cfg.movingFlag&&(-clock)%8>=6)ctx.fillText("下一处 ⚑",center,flagHeight(1)-12)}for(let p of arr){if(!p.hp||p.x<cameraX-45||p.x>cameraX+viewWidth+45)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);if(s.wave){paintWave(ctx,s);continue}ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
  let edges=[0,0];for(const q of arr){
   if(!q.hp||idle||q.i===localId)continue;
   const sx=(q.x-cameraX)*zoom;if(sx>=10&&sx<=630)continue;
@@ -479,7 +623,7 @@ if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(ce
   ctx.fillStyle="#24332f";ctx.fillRect(side?599:0,y-11,41,17);
   ctx.fillStyle="#ffe4bd";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(side?'P'+(q.i+1)+' ›':'‹ P'+(q.i+1),side?618:20,y+1)
  }
- let p=players[localId];let txt=phase==="prep"?'第 '+round+' 回合 · '+(cfg.mirror?'镜像配装':'选择武器')+'<br>‹ '+weapons[p.w]+' ›<small>E '+specials[p.w]+'　／　'+(p.ready?'已就绪':(cfg.mirror?'Enter 就绪':'Q 换武器　Enter 就绪'))+'　'+Math.ceil(clock)+'s</small>':phase==="result"?message:phase==="done"?message.replace('回合','比赛')+'<small>Enter 返回大厅</small>':phase==="fight"&&!p.hp?'已出局 · 观战中 · ← → 切换角色':'';if($("#overlay").innerHTML!==txt)$("#overlay").innerHTML=txt;let hud=idle?"● 待机画面":'R'+round+'　'+(phase==="fight"?(clock>0?Math.ceil(clock)+' 秒':'争点 '+Math.max(0,...Object.values(cap)).toFixed(1)+'/5 秒'):'备战终端')+(phase==="fight"&&p?'　'+(p.w>=3?(p.reload?'换弹中':p.ammo?p.ammo+'/'+capacity[p.w]:'空弹 · J 枪托 / R 换弹')+'　':'')+'E '+(p.skill?'冷却中':specials[p.w]):'');if(hud!==lastHud){$("#live").textContent=hud;lastHud=hud}duel()}
+ let p=players[localId];let txt=phase==="prep"?'第 '+round+' 回合 · '+(cfg.mirror?'镜像配装':'选择武器')+'<br>‹ '+weapons[p.w]+' ›<small>E '+specials[p.w]+'　／　'+(p.ready?'已就绪':(cfg.mirror?'Enter 就绪':'Q 换武器　Enter 就绪'))+'　'+Math.ceil(clock)+'s</small>':phase==="result"?message:phase==="done"?message.replace('回合','比赛')+'<small>Enter 返回大厅</small>':phase==="fight"&&!p.hp?'已出局 · 观战中 · ← → 切换角色':'';if(lastOverlay!==txt){$("#overlay").innerHTML=txt;lastOverlay=txt};let hud=idle?"● 待机画面":'R'+round+'　'+(phase==="fight"?(clock>0?Math.ceil(clock)+' 秒':'争点 '+Math.max(0,...Object.values(cap)).toFixed(1)+'/5 秒'):'备战终端')+(phase==="fight"&&p?'　'+(isGun(p.w)?(p.reload?'换弹中':p.ammo?p.ammo+'/'+capacity[p.w]:'空弹 · J 枪托 / R 换弹')+'　':'')+'E '+(p.skill?'冷却中':specials[p.w]):'');if(hud!==lastHud){$("#live").textContent=hud;lastHud=hud}duel()}
 const tickSeconds=1/60;
 let prev=0,accumulator=0;
 function frame(t){
