@@ -2,7 +2,7 @@
 
 一款支持键盘和触屏的单线横版竞技场游戏。用 A、D 转身，跳过对手再回身攻击，也可以在滑铲中出手。支持单人对战 AI 和最多四人的好友房。
 
-[在浏览器游玩](https://albertxushizhizangsongzhe.github.io/IRON-YARD/)
+[在浏览器游玩](https://albertxushizhizangsongzhe.github.io/IRON-YARD/) · [中文更新日志](CHANGELOG.md) · [版本发布](https://github.com/AlbertXushizhizangsongzhe/IRON-YARD/releases)
 
 ## 开始一局
 
