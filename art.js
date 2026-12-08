@@ -275,7 +275,7 @@
     shape(ctx,[[-5,ny+3],[0,ny+2],[3,ny+4],[2,baseHip-1],[-3,baseHip]],col[4]);
     stroke(ctx,[[-4,ny+3],[-1,ny+7],[2,ny+8]],col[0],1.5);
     shape(ctx,[[-6,ny+3],[-8,ny+2],[-9,ny+6],[-7,ny+9],[-5,ny+7]],'#5c6153');
-    head(ctx,i,sl?-3:0,ny-2);
+    head(ctx,i,sl?-3:0,sl?-2:ny-2);
     });
     c.drawImage(torso,-14,-21,26,32);
     c.restore();

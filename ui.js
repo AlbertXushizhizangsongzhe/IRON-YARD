@@ -21,7 +21,7 @@ function roomScreen(){modal('<h2>'+(room&&(guest||netReady)?'房间 '+room:'连�
 function connectRoom(join,code){
  disconnect();const epoch=netEpoch;guest=join;if(join)lastCode=code;
  room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
- const id="ironyard-workshop-v4-"+room;
+ const id="ironyard-touch-v5-"+room;
  let stage="service", seated=false;
  if(join)window.yardAnalytics?.room("room_join_attempt",stage);
  const active=()=>epoch===netEpoch;
@@ -120,10 +120,10 @@ function draw(t,f){
   const ray=traceRifle(p,arr);
   ctx.strokeStyle="rgba(255,53,53,.8)";ctx.lineWidth=.8;ctx.beginPath();
   ctx.moveTo(p.x+p.dx*Math.min(16,ray.distance),p.y);ctx.lineTo(ray.x,p.y);ctx.stroke();
-  if(ray.target||ray.prop){ctx.fillStyle="#ff6457";ctx.beginPath();ctx.arc(ray.x,p.y,1.7,0,Math.PI*2);ctx.fill()}
+  if(ray.target||ray.prop){ctx.fillStyle="#ff6457";ctx.beginPath();if(ray.headshot){ctx.moveTo(ray.x,p.y-3);ctx.lineTo(ray.x+3,p.y);ctx.lineTo(ray.x,p.y+3);ctx.lineTo(ray.x-3,p.y);ctx.closePath()}else ctx.arc(ray.x,p.y,1.7,0,Math.PI*2);ctx.fill()}
  }
  ctx.lineWidth=1;
-if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,flagHeight()-4,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,flagHeight()-18);if(map===3&&cfg.movingFlag&&(-clock)%8>=6)ctx.fillText("下一处 ⚑",center,flagHeight(1)-12)}for(let p of arr){if(!p.hp||p.x<cameraX-45||p.x>cameraX+viewWidth+45)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);if(s.wave){paintWave(ctx,s);continue}ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
+if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(center-30,flagHeight()-4,60,4);ctx.fillStyle="#ffc56b";ctx.fillText("⚑",center,flagHeight()-18);if(map===3&&cfg.movingFlag&&(-clock)%8>=6)ctx.fillText("下一处 ⚑",center,flagHeight(1)-12)}for(let p of arr){if(!p.hp||p.x<cameraX-45||p.x>cameraX+viewWidth+45)continue;paintFighter(ctx,p,t);ctx.fillStyle="#172320";ctx.fillRect(p.x-11,p.y-25,22,3);ctx.fillStyle=["#ff9a53","#59c9d4","#b1cf77","#d1a1d3"][p.i];ctx.fillRect(p.x-11,p.y-25,22*p.hp/100,3);ctx.font="bold 8px monospace";ctx.textAlign="center";ctx.fillText(idle?(p.i?"CPU":"P1"):"P"+(p.i+1),p.x,p.y-28);if(p.guard||p.brace||p.charge||p.wind){ctx.strokeStyle="#ffdc88";ctx.beginPath();ctx.arc(p.x,p.y,14,0,7);ctx.stroke()}}ctx.strokeStyle="#fff5ba";for(let bullet of shots){let s=blend(bullet,oldShots.get(bullet.id),f);if(s.wave){paintWave(ctx,s);continue}ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.dx*6,s.y-s.dy*6);ctx.stroke()}for(let e of effects){if(e.type==="tracer"){ctx.save();ctx.globalAlpha=e.t/e.life;ctx.strokeStyle="#fff2a4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.a)*e.r,e.y);ctx.stroke();ctx.restore()}else if(e.type==="headshot"){ctx.save();ctx.fillStyle="#ffe68e";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("爆头",e.x,e.y-31-(e.life-e.t)*10);ctx.restore()}else paintEffect(ctx,e,localId);if(e.id>heard&&e.owner===localId){if(e.type==="headshot")beep(1380,.08);if(e.type==="hit"){beep(720,.035);beep(1040,.055)}if(e.type==="block")beep(1550,.052)}heard=Math.max(heard,e.id)}ctx.restore();
  let edges=[0,0];for(const q of arr){
   if(!q.hp||idle||q.i===localId)continue;
   const sx=(q.x-cameraX)*zoom;if(sx>=10&&sx<=630)continue;
@@ -135,6 +135,7 @@ if(!idle&&clock<=0&&phase==="fight"){ctx.strokeStyle="#ffc56b";ctx.strokeRect(ce
 const tickSeconds=1/60;
 let prev=0,accumulator=0;
 function frame(t){
+ window.updateTouch?.();
  window.yardAnalytics?.phase(phase,cfg);
  const dt=Math.min(.1,(t-(prev||t))/1000);prev=t;
  if(!guest){

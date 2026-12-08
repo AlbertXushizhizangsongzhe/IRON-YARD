@@ -54,26 +54,45 @@ function move(p,distance){
 function device(p,type){return features[map].find(f=>f.type===type&&p.x>=f.x&&p.x<=f.x+f.w&&p.feet>=floorY-.1)}
 function damageBox(box,d){box.hp-=d;if(box.hp<=0)walls=walls.filter(item=>item!==box)}
 function endGuard(p){p.guard=0;p.guardHP=0;p.skill=6}
-function hit(p,d,dx,dy,owner){let origin={...p,i:owner,dx,dy};if(p.guard>0&&p.dx*dx+p.dy*dy<-.25){fx("block",origin,15);p.guardHP-=d;if(p.guardHP<=0)endGuard(p);return}if(p.shield>0)return;p.hp=Math.max(0,p.hp-d);p.flash=.14;p.hx=dx;p.hy=dy;fx("hit",origin,14,.23)}
+// Horizontal slice of the helmet ellipse, in the same pose as paintFighter.
+function headSlice(p,y){
+ const bob=p.slide?0:Math.sin((p.stride||0)*2)*Math.min(1,(p.speed||0)/80)*.7;
+ const cy=p.y+(p.slide?-4:-12)+bob;
+ const v=(y-cy)/4.8;if(Math.abs(v)>1)return null;
+ const cx=p.x+(p.slide?-5:0)*p.dx,half=5.6*Math.sqrt(1-v*v);
+ return [cx-half,cx+half]
+}
+function zoneAt(p,x,y){
+ const head=headSlice(p,y);
+ if(head&&x>=head[0]&&x<=head[1])return "head";
+ return Math.abs(p.x-x)<=7&&y>=p.y-(p.slide?1:7)&&y<=p.feet?"body":null
+}
+function hit(p,d,dx,dy,owner,headshot=false){let origin={...p,i:owner,dx,dy};if(p.guard>0&&p.dx*dx+p.dy*dy<-.25){fx("block",origin,15);p.guardHP-=d;if(p.guardHP<=0)endGuard(p);return}if(p.shield>0)return;p.hp=Math.max(0,p.hp-d);p.flash=.14;p.hx=dx;p.hy=dy;fx(headshot?"headshot":"hit",origin,14,headshot ? .42 : .23)}
 function deployShield(p){
  const x=Math.max(0,Math.min(worldWidth-8,p.x+p.dx*22-4));
  if(players.some(q=>q.hp&&q.x+6>x&&q.x-6<x+8)||walls.some(b=>x<b.x+b.w&&x+8>b.x))return false;
  walls.push({type:"shield",x,y:0,w:8,h:floorY+1,hp:150,ttl:2});return true
 }
 function traceRifle(p,actors=players){
- let distance=p.dx>0?worldWidth-p.x:p.x, target=null, prop=null;
- function visit(left,right,actor,wall){
+ let distance=p.dx>0?worldWidth-p.x:p.x, target=null, prop=null, headshot=false;
+ function visit(left,right,actor,wall,head=false){
   if((p.dx>0&&right<p.x)||(p.dx<0&&left>p.x))return;
   const d=Math.max(0,p.dx>0?left-p.x:p.x-right);
-  if(d<distance){distance=d;target=actor;prop=wall}
+  if(d<distance){distance=d;target=actor;prop=wall;headshot=head}
  }
  for(const wall of walls)if(p.y>=wall.y&&p.y<=wall.y+wall.h)visit(wall.x,wall.x+wall.w,null,wall);
- for(const q of actors)if(q.hp&&q.team!==p.team&&p.y>=q.y-(q.slide?4:12)&&p.y<=q.y+(q.slide?6:16))visit(q.x-7,q.x+7,q,null);
- return {x:p.x+p.dx*distance,target,prop,distance}
+ for(const q of actors){
+  if(!q.hp||q.team===p.team)continue;
+  const head=headSlice(q,p.y);
+  if(head)visit(head[0],head[1],q,null,true);
+  if(p.y>=q.y-(q.slide?1:7)&&p.y<=q.feet)visit(q.x-7,q.x+7,q,null)
+ }
+ return {x:p.x+p.dx*distance,target,prop,distance,headshot}
 }
 function arc(p,range,damage,wide,push=0,type="swing"){
  p.swing=.18;
- const barriers=walls.filter(o=>o.type==="shield");
+ const cover=walls.slice();
+ const barriers=cover.filter(o=>o.type==="shield");
  const blockedByShield=x=>barriers.some(b=>p.x<b.x&&x>=b.x+b.w||p.x>b.x+b.w&&x<=b.x);
  for(const box of [...walls]){
   const mid=box.x+box.w/2;
@@ -82,13 +101,16 @@ function arc(p,range,damage,wide,push=0,type="swing"){
  for(const q of players){
   if(!q.hp||q.team===p.team||blockedByShield(q.x))continue;
   const x=q.x-p.x,y=q.y-p.y,d=Math.hypot(x,y)||1;
-  if(d<range&&x*p.dx/d>wide){hit(q,damage,x/d,y/d,p.i);move(q,x/d*push)}
+  if(d<range&&x*p.dx/d>wide){
+   const head=type==="basic"&&!!headSlice(q,p.y);
+   if(cover.some(o=>o.type==="crate"&&o.x<Math.max(p.x,q.x)&&o.x+o.w>Math.min(p.x,q.x)&&p.y>=o.y))continue;
+   hit(q,head?Math.round(damage*1.25):damage,x/d,y/d,p.i,head);move(q,x/d*push)}
  }
- fx(type,p,range,.18)
+ fx(type==="basic"?"swing":type,p,range,.18)
 }
 function shoot(p,angle,damage,range){shots.push({id:++serial,owner:p.i,x:p.x,y:p.y,dx:Math.cos(angle),dy:Math.sin(angle),team:p.team,damage,range})}
-function attack(p,special=false){let w=p.w;if(p.cd||p.reload)return;if(w===7){arc(p,37,41,.05,6);p.cd=.72}else if(w<3){arc(p,[30,49,37][w],[29,34,44][w],[.1,.78,-.1][w]);p.cd=[.3,.52,.7][w]}else{if(!p.ammo)return;p.ammo--;if(!p.ammo)p.emptyLatch=true;p.recoil=.09;fx("muzzle",p,12,.09);if(w===6){
- const ray=traceRifle(p);if(ray.target)hit(ray.target,70,p.dx,0,p.i);else if(ray.prop)damageBox(ray.prop,70);
+function attack(p,special=false){let w=p.w;if(p.cd||p.reload)return;if(w===7){arc(p,37,41,.05,6,"basic");p.cd=.72}else if(w<3){arc(p,[30,49,37][w],[29,34,44][w],[.1,.78,-.1][w],0,"basic");p.cd=[.3,.52,.7][w]}else{if(!p.ammo)return;p.ammo--;if(!p.ammo)p.emptyLatch=true;p.recoil=.09;fx("muzzle",p,12,.09);if(w===6){
+ const ray=traceRifle(p);if(ray.target)hit(ray.target,ray.headshot?100:70,p.dx,0,p.i,ray.headshot);else if(ray.prop)damageBox(ray.prop,70);
  fx("tracer",p,ray.distance,.115);p.cd=1.2;beep(62,.08);return
 }let a=Math.atan2(p.dy,p.dx);for(let j=0;j<(w===4?6:1);j++)shoot(p,a+(w===4?(j-2.5)*.095:w===5&&!special?(Math.random()-.5)*.25:0),[0,0,0,21,10,10][w],special&&w===3?550:[0,0,0,320,140,300][w]);p.cd=[0,0,0,.32,.78,.105][w]}beep(w<3?135:80,.026)}
 function bot(p,dt){
@@ -143,5 +165,5 @@ if(k.e&&!old.e&&!p.guard&&!p.skill&&!p.reload){p.skill=2.1;switch(p.w){case 0:p.
 if(p.charge&&!k.e){p.charge=0;attack(p,true)}if(p.burst&&!p.cd){attack(p,true);p.burst--}if(p.brace){if(!k.e)p.brace=0;else if(players.some(q=>q.hp&&q.team!==p.team&&Math.hypot(q.x-p.x,q.y-p.y)<44&&((q.x-p.x)*p.dx+(q.y-p.y)*p.dy)>22)){arc(p,47,33,.55,18);p.brace=0}}
 if((k.fire||p.fireBuffer>0)&&!k.e&&!p.wind&&!p.burst&&!p.brace&&!p.cd&&!p.reload){p.fireBuffer=0;if(p.guard)endGuard(p);if(isGun(p.w)&&!p.ammo){if(!p.emptyLatch&&!p.cd&&!p.reload){arc(p,22,8,.2,5,"stock");p.cd=.45}}else{attack(p);if(isGun(p.w)&&!p.ammo)p.emptyLatch=true}}p.old={...k}}
 function step(dt){if(phase==="prep"){clock-=dt;if(clock<=0||players.slice(0,slots).every(p=>p.ready)){phase="fight";clock=50;held={};remoteKeys={}}return}if(phase==="result"){clock-=dt;if(clock<=0)newRound();return}if(phase!=="fight")return;clock-=dt;walls=walls.filter(b=>b.type!=="shield"||(b.ttl-=dt)>0);players.forEach((p,i)=>tick(p,i<slots?controls(i===0?held:remoteKeys[i]||{}):bot(p,dt),dt));
-shots=shots.filter(s=>{for(let j=0;j<3;j++){if(s.wave&&s.y<floorY-4&&!platforms.some(f=>Math.abs(s.y+3-f.y)<1&&s.x>=f.x&&s.x<=f.x+f.w)&&!walls.some(b=>Math.abs(s.y+3-b.y)<1&&s.x>=b.x&&s.x<=b.x+b.w))return false;let d=dt*320/3;s.x+=s.dx*d;s.y+=s.dy*d;s.range-=d;if(s.range<=0)return false;if(s.x<0||s.x>worldWidth||s.y>=floorY)return false;let box=walls.find(b=>inside(s.x,s.y,b));if(box){damageBox(box,s.damage);fx("wall",{...s,i:s.owner},8,.14);return false};let q=players.find(p=>p.team!==s.team&&p.hp&&Math.abs(p.x-s.x)<7&&s.y>=p.feet-(p.slide?10:28)&&s.y<=p.feet);if(q){hit(q,s.damage,s.dx,s.dy,s.owner);return false}}return true});effects=effects.filter(e=>(e.t-=dt)>0);let teams=[...new Set(players.filter(p=>p.hp).map(p=>p.team))];if(teams.length<=1){win(teams[0]);return}if(clock<=0){let on=[...new Set(players.filter(p=>p.hp&&Math.abs(p.x-center)<30&&Math.abs(p.feet-flagHeight())<1).map(p=>p.team))];if(on.length===1){let team=on[0];cap[team]=(cap[team]||0)+dt;if(cap[team]>=5)win(team)}}}
+shots=shots.filter(s=>{for(let j=0;j<3;j++){if(s.wave&&s.y<floorY-4&&!platforms.some(f=>Math.abs(s.y+3-f.y)<1&&s.x>=f.x&&s.x<=f.x+f.w)&&!walls.some(b=>Math.abs(s.y+3-b.y)<1&&s.x>=b.x&&s.x<=b.x+b.w))return false;let d=dt*320/3;s.x+=s.dx*d;s.y+=s.dy*d;s.range-=d;if(s.range<=0)return false;if(s.x<0||s.x>worldWidth||s.y>=floorY)return false;let box=walls.find(b=>inside(s.x,s.y,b));if(box){damageBox(box,s.damage);fx("wall",{...s,i:s.owner},8,.14);return false};let q=players.find(p=>p.team!==s.team&&p.hp&&zoneAt(p,s.x,s.y));if(q){const head=!s.wave&&zoneAt(q,s.x,s.y)==="head";hit(q,head?Math.round(s.damage*1.5):s.damage,s.dx,s.dy,s.owner,head);return false}}return true});effects=effects.filter(e=>(e.t-=dt)>0);let teams=[...new Set(players.filter(p=>p.hp).map(p=>p.team))];if(teams.length<=1){win(teams[0]);return}if(clock<=0){let on=[...new Set(players.filter(p=>p.hp&&Math.abs(p.x-center)<30&&Math.abs(p.feet-flagHeight())<1).map(p=>p.team))];if(on.length===1){let team=on[0];cap[team]=(cap[team]||0)+dt;if(cap[team]>=5)win(team)}}}
 resetMap();
