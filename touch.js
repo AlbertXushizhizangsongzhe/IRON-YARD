@@ -39,10 +39,10 @@
   const key=[phase,p?.w,p?.ammo,!!p?.reload,!!p?.hp,p?.ready,cfg.mirror,map===3&&platforms.some(f=>p&&p.feet===f.y&&p.x>=f.x&&p.x<=f.x+f.w)].join("/");
   if(key===signature)return;signature=key;
   const active=phase!=="idle";document.body.classList.toggle("touchMatch",active);panel.hidden=!active;if(!active||!p)return;
-  panel.dataset.phase=phase;panel.dataset.alive=p.hp?"yes":"no";
+  panel.dataset.phase=lesson?"fight":phase;panel.dataset.alive=p.hp?"yes":"no";
   const ammo=document.querySelector("#touchAmmo");ammo.hidden=!isGun(p.w)||phase!=="fight"||!p.hp;ammo.textContent=p.reload?"换弹中":p.ammo+"/"+capacity[p.w]+" 换弹";
   document.querySelector("#touchDrop").hidden=key.endsWith("/false");
-  [...picker.children].forEach((b,i)=>{b.hidden=i<weapons.length&&cfg.mirror&&i!==p.w;b.disabled=p.ready||(cfg.mirror&&i<weapons.length);b.classList.toggle("active",i===p.w)});
+  [...picker.children].forEach((b,i)=>{b.hidden=i<weapons.length&&(i>=weaponCount()||cfg.mirror&&i!==p.w);b.disabled=p.ready||(cfg.mirror&&i<weapons.length);b.classList.toggle("active",i===p.w)});
   ok.textContent=p.ready?"已就绪":"就绪";
  }
 })();

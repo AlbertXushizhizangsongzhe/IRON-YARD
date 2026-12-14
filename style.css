@@ -16,3 +16,7 @@
 .touchMatch .viewport{touch-action:none}
 @media(orientation:landscape){.touchMatch .screen{position:fixed;inset:0;z-index:5;box-shadow:none}.touchMatch .duel{display:none}.touchMatch .viewport{min-height:0}.touchMatch #arena{width:100%;height:100%;position:absolute;object-fit:contain}.touchMatch .bar{padding:3px 12px}.touchMatch .maptag{top:6px;left:8px}}
 @media(orientation:portrait){.touchMatch .viewport{min-height:365px}#rotateHint{display:block;position:absolute;top:58px;left:10px;color:white;background:#25332e;padding:3px 6px;font-size:12px}.touchActions{gap:2px}.touchMove{gap:2px}.touchMatch .maptag{max-width:48%}}
+#tutorial{width:100%;margin-top:12px;background:#343c33;color:#fff4d9}
+#coach:not([hidden]){position:absolute;top:19%;z-index:3;color:#fff4d9;background:#202a23ec;display:flex;align-items:center;gap:5px;padding:6px;font-size:14px;max-width:98%;flex-wrap:wrap;justify-content:center}
+#coach button{font-size:13px;padding:6px;color:#263327}
+#duel[hidden]{display:none}
