@@ -16,14 +16,30 @@ if(phase==="idle")resetMap();let live=phase!=="idle";$("#settings").innerHTML='<
 $("#settings").querySelectorAll("[data-field]").forEach(b=>b.onclick=()=>{cfg[b.dataset.field]=b.dataset.field==="online"?!!+b.dataset.v:+b.dataset.v;setup();$('#settings [data-field="'+b.dataset.field+'"][data-v="'+b.dataset.v+'"]').focus()});$("#mapChoice").onchange=e=>{cfg.map=e.target.selectedIndex;map=cfg.map===5?0:cfg.map;resetMap();setup()};updateMapTag();$("#lvl").onchange=e=>cfg.level=e.target.selectedIndex;$("#goal").onchange=e=>cfg.goal=e.target.selectedIndex?5:3;$("#mirror").onchange=e=>cfg.mirror=e.target.checked;if($("#fill"))$("#fill").onchange=e=>cfg.fill=e.target.checked;$("#jump2").onchange=e=>cfg.doubleJump=e.target.checked;if($("#moving"))$("#moving").onchange=e=>cfg.movingFlag=e.target.checked;if($("#rotation"))$("#rotation").onchange=e=>cfg.rotation=e.target.checked;$("#launch").onclick=launch;
  if(!live){$("#settings").insertAdjacentHTML("beforeend",'<button id="tutorial">新手教程</button>');$("#tutorial").onclick=startTraining}}
 function launch(){if(lesson){leaveTraining();return}startAudio();if(phase!=="idle"){modal('<h2>退出当前对局？</h2><button id="leave">退出对局</button>');$("#leave").onclick=()=>{disconnect();dialog.close();resetLobby()};return}if(cfg.online){openNet();return}slots=1;localId=0;newMatch();setup();document.activeElement.blur()}
-function modal(html){held={};if(guest&&hostLink?.open)hostLink.send({type:"keys",keys:{}});$("#dialogBody").innerHTML=html;if(!dialog.open)dialog.showModal()}
+function modal(html){held={};if(guest&&localId&&hostLink?.open)hostLink.send({type:"keys",keys:{}});$("#dialogBody").innerHTML=html;if(!dialog.open)dialog.showModal()}
 function resetLobby(){map=cfg.map===5?0:cfg.map;phase="idle";players=[];resetMap();lastDuel="";setup()}
 let joinTimer,lastCode="",retryJoin=false;
 function disconnect(){clearTimeout(joinTimer);netEpoch++;retryJoin=false;let p=peer;peer=null;p?.destroy();links=[];room="";guest=false;netReady=false;localId=0;lobbyCount=1;hostLink=null}
 $("#closeDlg").onclick=()=>dialog.close();dialog.addEventListener("close",()=>{if(phase==="idle")disconnect()});
 function openNet(){modal('<h2>好友联机</h2><p>由房主选择赛制，好友输入六位房间码加入。</p><p><a href="iron-yard.html" download>下载便携网页版给好友</a></p><button id="create">创建房间</button><input id="code" type="text" maxlength="6" placeholder="六位房间码" aria-label="房间码"><button id="join">加入</button>');$("#code").value=lastCode;$("#create").onclick=()=>connectRoom(false);$("#join").onclick=()=>{let v=$("#code").value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(v))connectRoom(true,v);else $("#code").focus()};$("#code").onkeydown=e=>{if(e.key==="Enter")$("#join").click()}}
 function roomScreen(){modal('<h2>'+(room&&(guest||netReady)?'房间 '+room:'连接房间')+'</h2><p id="networkStatus"></p>'+(!guest&&netReady?'<button id="roomStart">开始对战</button>':'')+(retryJoin?'<button id="sameRoom">重试加入</button>':'')+'<button id="retry">重新选择房间</button>');if($("#sameRoom"))$("#sameRoom").onclick=()=>connectRoom(true,lastCode);$("#networkStatus").textContent=netMsg||('已加入 '+lobbyCount+' / '+(cfg.mode?4:2)+' 人');$("#retry").onclick=()=>{disconnect();openNet()};if($("#roomStart"))$("#roomStart").onclick=()=>{slots=links.length+1;if(!cfg.fill&&slots<(cfg.mode?4:2)){netMsg="等待其他玩家加入，当前未启用 AI 补位。";roomScreen();return}newMatch();dialog.close();setup();sync()}}
-function connectRoom(join,code){
+// Open Relay publishes this shared static-auth value for TURN clients.
+// https://www.metered.ca/tools/openrelay/  Never embed a private API key here.
+async function roomConfig(){
+ const iceServers=[{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:stun.l.google.com:19302"}];
+ if(crypto.subtle){
+  try{
+   const username=Math.floor(Date.now()/1000+86400)+":yard-"+crypto.getRandomValues(new Uint32Array(1))[0];
+   const enc=new TextEncoder();
+   const key=await crypto.subtle.importKey("raw",enc.encode("openrelayprojectsecret"),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
+   const mac=await crypto.subtle.sign("HMAC",key,enc.encode(username));
+   const host="staticauth.openrelay.metered.ca";
+   iceServers.push({urls:["turn:"+host+":80?transport=udp","turn:"+host+":443?transport=tcp","turns:"+host+":443?transport=tcp"],username,credential:btoa(String.fromCharCode(...new Uint8Array(mac)))});
+  }catch{ /* Keep direct connections available in restricted browsers. */ }
+ }
+ return {iceServers,sdpSemantics:"unified-plan"};
+}
+async function connectRoom(join,code,attempt=0){
  disconnect();const epoch=netEpoch;guest=join;if(join)lastCode=code;
  room=code||Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");
  const id="ironyard-yard-v6-"+room;
@@ -33,12 +49,43 @@ function connectRoom(join,code){
  function status(msg){netMsg=msg;roomScreen()}
  function fail(msg){if(!active())return;if(join&&!seated)window.yardAnalytics?.room("room_join_failed",stage);disconnect();guest=join;room=join?code:"";retryJoin=join;if(phase!=="idle")resetLobby();status(msg)}
  function deadline(msg,ms){clearTimeout(joinTimer);joinTimer=setTimeout(()=>fail(msg),ms)}
- status("正在连接联机服务…");deadline("联机服务连接超时。请检查网络，再试一次。",14000);
- try{peer=new Peer(join?"yard-player-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""):id)}catch{fail("浏览器无法初始化联机服务。");return}
- peer.on("error",e=>fail(({"peer-unavailable":"找不到房间。请核对六位码，并确认房主仍在大厅。","unavailable-id":"房间码被占用，请重新创建。","network":"与联机服务的连接中断。","socket-error":"联机服务连接失败。","webrtc":"双方网络未能建立点对点连接。"}[e.type])||"联机连接失败 · "+e.type));
+ status("正在连接联机服务…");deadline("无法访问房间服务 0.peerjs.com。请检查网络或切换热点。",14000);
+ const config=await roomConfig();
+ if(!active())return;
+ try{peer=new Peer(join?"yard-player-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""):id,{config})}catch{fail("浏览器无法初始化联机服务。");return}
+ let reconnects=0,reconnecting=false;
+ function restore(){
+  if(!active()||reconnecting||peer.destroyed||!peer.disconnected||phase!=="idle")return;
+  if(reconnects>=4){
+   if(phase==="idle")status("联机服务未恢复，暂时无法加入新玩家。请重新建房。");
+   return
+  }
+  reconnecting=true;
+  if(phase==="idle")status("正在恢复房间连接…");
+  setTimeout(()=>{
+   if(!active())return;
+   reconnecting=false;
+   if(phase==="idle"&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{restore()}
+  },1000*++reconnects)
+ }
+ peer.on("disconnected",()=>{if(active()&&!join&&netReady)restore()});
+ peer.on("error",e=>{
+  if(!active())return;
+  if(!join&&netReady&&phase!=="idle")return;
+  if(!join&&netReady&&["webrtc","peer-unavailable","negotiation-failed"].includes(e.type))return;
+  if(["network","socket-error","socket-closed","server-error"].includes(e.type)){
+   if(join&&seated&&hostLink?.open)return;
+   if(!join&&netReady&&!peer.destroyed){setTimeout(restore,100);return}
+  }
+  if(attempt<1&&phase==="idle"&&!netReady&&!seated&&["peer-unavailable","network","socket-error","webrtc"].includes(e.type)){
+   clearTimeout(joinTimer);status("连接中断，正在自动重试…");
+   joinTimer=setTimeout(()=>{if(active())connectRoom(join,code,attempt+1)},1200);return
+  }
+  fail(({"peer-unavailable":"找不到房间。请核对六位码，并确认房主仍在大厅。","unavailable-id":"房间码被占用，请重新创建。","network":"无法连接房间服务 0.peerjs.com，请检查网络或切换热点。","socket-error":"联机服务连接失败。","webrtc":"双方网络未能建立点对点连接。"}[e.type])||"联机连接失败 · "+e.type)});
  peer.on("connection",c=>{
   if(!active()||join){c.close();return}
-  const handshake=setTimeout(()=>{if(!links.includes(c))c.close()},12000);
+  const handshake=setTimeout(()=>{if(!links.includes(c))c.close()},24000);
+  c.on("error",()=>{if(!links.includes(c))c.close()});
   c.on("data",d=>{
    if(!active())return;
    if(d.type==="hello"){
@@ -56,20 +103,23 @@ function connectRoom(join,code){
  });
  peer.on("open",()=>{
   if(!active())return;clearTimeout(joinTimer);
-  if(!join){netReady=true;status("");return}
-  stage="lookup";status("正在查找房主并建立直连…");deadline("未能连上房主。请确认双方打开最新版游戏；可用原房间码重试。",18000);
-  const c=hostLink=peer.connect(id,{reliable:true});
+  if(!join){netReady=true;reconnects=0;if(phase==="idle")status("");return}
+  stage="lookup";status("正在查找房主并协商连接…");deadline("未能连上房主。请确认双方打开最新版游戏；可用原房间码重试。",18000);
+  let c;
+  try{c=hostLink=peer.connect(id,{reliable:true});if(!c)throw Error()}catch{fail("无法创建联机通道，请重试。");return}
   const rtc=c.peerConnection;
   function inspectRoute(){
    if(!active()||c.open||!rtc)return;
-   if(rtc.iceConnectionState==="failed"){fail("已找到房主，但网络未能建立直连。可重试或更换网络。");return}
+   if(rtc.iceConnectionState==="failed"){fail("已找到房主，但直连与中继均失败。请尝试手机热点。");return}
    if(rtc.remoteDescription&&netMsg.startsWith("正在查找")){
-    stage="direct";window.yardAnalytics?.room("room_host_found",stage);status("已找到房主，正在建立点对点通道…");
-    deadline("已找到房主，但双方网络未打通点对点通道。可用原码重试或更换网络。",16000)
+    stage="direct";window.yardAnalytics?.room("room_host_found",stage);status("已找到房主，正在尝试直连和中继…");
+    deadline("已找到房主，但连接超时。可用原码重试或切换热点。",16000)
    }
   }
   rtc?.addEventListener("signalingstatechange",inspectRoute);rtc?.addEventListener("iceconnectionstatechange",inspectRoute);
-  c.on("open",()=>{if(!active())return;if(stage==="lookup")window.yardAnalytics?.room("room_host_found","direct");stage="seat";status("已连接房主，正在确认席位…");deadline("房主未确认席位，请重试。",8000);c.send({type:"hello"})});
+  c.on("open",()=>{if(!active())return;if(stage==="lookup")window.yardAnalytics?.room("room_host_found","direct");stage="seat";status("已连接房主，正在确认席位…");deadline("房主未确认席位，请重试。",8000);
+   function hello(){if(active()&&!seated&&c.open){c.send({type:"hello"});setTimeout(hello,1000)}}
+   hello()});
   c.on("error",()=>fail("点对点连接失败，请重试或更换网络。"));
   c.on("close",()=>fail("与房主的连接已断开。"));
   c.on("data",d=>{
