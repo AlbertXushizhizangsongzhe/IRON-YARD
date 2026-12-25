@@ -20,3 +20,4 @@
 #coach:not([hidden]){position:absolute;top:19%;z-index:3;color:#fff4d9;background:#202a23ec;display:flex;align-items:center;gap:5px;padding:6px;font-size:14px;max-width:98%;flex-wrap:wrap;justify-content:center}
 #coach button{font-size:13px;padding:6px;color:#263327}
 #duel[hidden]{display:none}
+dialog textarea{display:block;width:min(66vw,420px);box-sizing:border-box;padding:8px;margin:8px 0;border:2px solid #374130;font:16px monospace}dialog textarea[hidden]{display:none}
